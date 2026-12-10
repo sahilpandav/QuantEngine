@@ -14,8 +14,26 @@ print(candles[0])
 
 This fetches at most one page (1,000 candles maximum), excludes the unfinished
 current candle, and requires network access. It uses Binance's public market
-data endpoint without an API key. Date-range pagination and local caching are
-future components. A one-page response is not a complete historical dataset.
+data endpoint without an API key. A one-page response is not a complete
+historical dataset.
+
+For a bounded historical range, use timezone-aware start and end dates:
+
+```python
+from datetime import datetime, timezone
+from quantengine import fetch_binance_history
+
+candles = fetch_binance_history(
+    "BTCUSDT", "1d",
+    datetime(2024, 1, 1, tzinfo=timezone.utc),
+    datetime(2024, 2, 1, tzinfo=timezone.utc),
+)
+```
+
+The start is included and the end excluded. The function pages through Binance
+data, with a 100-page safety cap, and keeps only completed candles. It does not
+fill missing intervals or cache downloads. A range before a symbol's listing
+may return no candles.
 
 ## Run the first component
 
