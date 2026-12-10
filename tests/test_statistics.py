@@ -1,0 +1,40 @@
+import math
+import statistics
+import unittest
+
+from quantengine import mean, standard_deviation, variance
+
+
+class StatisticsTests(unittest.TestCase):
+    def test_hand_calculated_returns(self) -> None:
+        returns = [0.01, 0.02, 0.03]
+        self.assertAlmostEqual(mean(returns), 0.02)
+        self.assertAlmostEqual(variance(returns), 0.0001)
+        self.assertAlmostEqual(variance(returns, ddof=0), 0.0002 / 3)
+        self.assertAlmostEqual(standard_deviation(returns), 0.01)
+
+    def test_matches_standard_library_reference(self) -> None:
+        values = [0.04, -0.02, 0.01, 0.03, -0.01]
+        self.assertAlmostEqual(mean(values), statistics.mean(values))
+        self.assertAlmostEqual(variance(values), statistics.variance(values))
+        self.assertAlmostEqual(variance(values, ddof=0), statistics.pvariance(values))
+        self.assertAlmostEqual(standard_deviation(values), statistics.stdev(values))
+
+    def test_single_observation(self) -> None:
+        self.assertEqual(mean([0.02]), 0.02)
+        self.assertEqual(variance([0.02], ddof=0), 0.0)
+        with self.assertRaises(ValueError):
+            variance([0.02])
+
+    def test_rejects_empty_nonfinite_and_invalid_ddof(self) -> None:
+        for calculation in (mean, variance, standard_deviation):
+            with self.subTest(calculation=calculation), self.assertRaises(ValueError):
+                calculation([])
+            with self.subTest(calculation=calculation), self.assertRaises(ValueError):
+                calculation([0.01, math.nan])
+        with self.assertRaises(ValueError):
+            variance([0.01, 0.02], ddof=2)
+
+
+if __name__ == "__main__":
+    unittest.main()

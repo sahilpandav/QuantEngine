@@ -1,0 +1,68 @@
+# QuantEngine
+
+An incremental, learning focused quantitative research platform. The current
+components are a validated CSV OHLCV loader and independent Python calculations.
+
+The first live provider is Binance Spot public market data:
+
+```python
+from quantengine import fetch_binance_klines
+
+candles = fetch_binance_klines("BTCUSDT", interval="1d", limit=100)
+print(candles[0])
+```
+
+This fetches at most one page (1,000 candles maximum), excludes the unfinished
+current candle, and requires network access. It uses Binance's public market
+data endpoint without an API key. Date-range pagination and local caching are
+future components. A one-page response is not a complete historical dataset.
+
+## Run the first component
+
+From the project root in PowerShell, create and use the virtual environment:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -c "from quantengine import arithmetic_returns, cumulative_returns; print(cumulative_returns(arithmetic_returns([100, 105, 102])))"
+```
+
+`arithmetic_returns` expects chronological, finite, positive prices with a
+consistent corporate action adjustment policy. It returns one fewer result than
+the number of prices. Each result is a decimal return: `0.05` means 5%.
+Empty or one price input produces no returns. Invalid prices raise `ValueError`.
+
+`cumulative_returns` compounds chronological decimal period returns. Its first
+output is the first period return. Empty input produces an empty list, and
+nonfinite returns raise `ValueError`. A -100% return leaves zero initial value;
+later percentage returns cannot restore it. Financial meaning for returns below
+-100% depends on a future leverage and portfolio accounting model.
+
+`log_returns` calculates natural-log price ratios. Log returns add across
+consecutive periods; convert their sum to a simple return with `math.expm1`.
+They require positive prices, so a total loss has no finite log return.
+
+`mean`, `variance`, and `standard_deviation` accept finite observations. For
+variance and standard deviation, `ddof=1` uses the sample denominator `n-1`
+and is the default; `ddof=0` uses the population denominator `n`. Sample
+variance requires at least two observations. None of these functions annualize
+results or infer an asset's trading calendar.
+
+## CSV market data
+
+Use columns `timestamp,open,high,low,close,volume`, in chronological order.
+Timestamps must be ISO 8601 with a timezone offset, such as
+`2025-01-01T09:30:00+05:30` or `2025-01-01T04:00:00Z`. The loader converts
+them to UTC and rejects duplicate or descending timestamps, invalid OHLC
+relationships, nonpositive prices, and negative volume. It does not infer
+missing intervals or adjust corporate actions.
+
+```python
+from quantengine import load_ohlcv_csv
+
+candles = load_ohlcv_csv("prices.csv")
+```
+
+This component does not fetch data or account for dividends, splits, fees,
+slippage, or portfolio cash flows. Those policies will be specified as the
+relevant components are introduced.
