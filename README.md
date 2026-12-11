@@ -184,3 +184,19 @@ maximum_drawdown(result.equity)
 
 Equity must start above zero and remain nonnegative. A zero later value is a
 100% drawdown. An empty series has no maximum drawdown and raises `ValueError`.
+
+## Run the full example
+
+From the project root, run the included eight-candle sample without network
+access:
+
+```powershell
+python -m examples.run_backtest examples/sample_prices.csv --short 2 --long 3
+```
+
+The script loads and validates the CSV, calculates closing-price signals,
+executes them at the following candle's open, and prints trades, final equity,
+total return, and maximum drawdown. The sample is deliberately small and
+illustrative; it is not market data. You can pass any CSV accepted by
+`load_ohlcv_csv`, including a file saved by `cached_binance_history`. Use
+`--initial-cash` and `--fee-rate` to change the simulation inputs.
