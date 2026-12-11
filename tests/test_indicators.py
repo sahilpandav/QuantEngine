@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from quantengine import simple_moving_average
+from quantengine import moving_average_signal, simple_moving_average
 
 
 class SimpleMovingAverageTests(unittest.TestCase):
@@ -21,3 +21,26 @@ class SimpleMovingAverageTests(unittest.TestCase):
         for price in (0, -1, math.nan, math.inf):
             with self.subTest(price=price), self.assertRaises(ValueError):
                 simple_moving_average([10, price], 2)
+
+
+class MovingAverageSignalTests(unittest.TestCase):
+    def test_signal_switches_between_flat_and_long(self) -> None:
+        prices = [10, 10, 10, 20, 30, 20, 10]
+        self.assertEqual(
+            moving_average_signal(prices, short_window=2, long_window=3),
+            [None, None, 0, 1, 1, 1, 0],
+        )
+
+    def test_short_history_and_iterable_input(self) -> None:
+        self.assertEqual(moving_average_signal([], 2, 3), [])
+        self.assertEqual(
+            moving_average_signal((price for price in [10, 20]), 2, 3),
+            [None, None],
+        )
+
+    def test_rejects_invalid_windows_and_prices(self) -> None:
+        for short, long in ((0, 3), (2, 2), (3, 2), (True, 3), (1, 3.0)):
+            with self.subTest(short=short, long=long), self.assertRaises(ValueError):
+                moving_average_signal([10, 20, 30], short, long)
+        with self.assertRaises(ValueError):
+            moving_average_signal([10, math.nan, 30], 2, 3)

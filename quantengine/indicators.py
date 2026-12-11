@@ -20,3 +20,27 @@ def simple_moving_average(prices: Iterable[float], window: int) -> list[float | 
     for index in range(window - 1, len(observations)):
         result.append(math.fsum(observations[index - window + 1:index + 1]) / window)
     return result
+
+
+def moving_average_signal(
+    prices: Iterable[float], short_window: int, long_window: int
+) -> list[int | None]:
+    """Return 1 when the short average exceeds the long average, else 0.
+
+    Positions before the long average exists are None. Each signal uses the
+    current and earlier prices; a backtest must execute it on a later candle.
+    """
+    if (
+        isinstance(short_window, bool) or not isinstance(short_window, int)
+        or isinstance(long_window, bool) or not isinstance(long_window, int)
+        or short_window < 1 or short_window >= long_window
+    ):
+        raise ValueError("windows must be positive integers with short_window < long_window")
+
+    observations = list(prices)
+    short_average = simple_moving_average(observations, short_window)
+    long_average = simple_moving_average(observations, long_window)
+    return [
+        None if slow is None else int(fast is not None and fast > slow)
+        for fast, slow in zip(short_average, long_average)
+    ]

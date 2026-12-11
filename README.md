@@ -122,3 +122,20 @@ simple_moving_average([10, 20, 30, 40], window=3)
 For candle data, pass `[candle.close for candle in candles]`. A moving average
 is a calculation, not a trading signal or backtest. Its value at a position
 uses no prices from later positions.
+
+## Moving average signal
+
+`moving_average_signal` compares a short and long simple moving average. It
+returns `1` when the short average is above the long average and `0` when it
+is equal or below. Before the long average has enough prices, it returns
+`None`. The short window must be smaller than the long window.
+
+```python
+from quantengine import moving_average_signal
+
+moving_average_signal([10, 10, 10, 20, 30, 20, 10], 2, 3)
+# [None, None, 0, 1, 1, 1, 0]
+```
+
+A signal at a candle close can only be acted on after that close. A future
+backtest must apply it at a later candle and account for execution costs.

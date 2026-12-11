@@ -5,7 +5,7 @@ from quantengine.statistics import mean, standard_deviation, variance
 from quantengine.data import Candle, load_ohlcv_csv
 from quantengine.binance import fetch_binance_history, fetch_binance_klines
 from quantengine.cache import cached_binance_history
-from quantengine.indicators import simple_moving_average
+from quantengine.indicators import moving_average_signal, simple_moving_average
 
 __all__ = [
     "arithmetic_returns",
@@ -20,4 +20,5 @@ __all__ = [
     "fetch_binance_history",
     "cached_binance_history",
     "simple_moving_average",
+    "moving_average_signal",
 ]
