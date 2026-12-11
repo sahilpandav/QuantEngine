@@ -104,3 +104,21 @@ candles = load_ohlcv_csv("prices.csv")
 This component does not fetch data or account for dividends, splits, fees,
 slippage, or portfolio cash flows. Those policies will be specified as the
 relevant components are introduced.
+
+## Simple moving average
+
+`simple_moving_average` accepts chronological, finite, positive prices and a
+positive integer window. Each output averages the current price and the
+previous `window - 1` prices. The result has the same length as the input;
+positions without enough prices are `None`.
+
+```python
+from quantengine import simple_moving_average
+
+simple_moving_average([10, 20, 30, 40], window=3)
+# [None, None, 20.0, 30.0]
+```
+
+For candle data, pass `[candle.close for candle in candles]`. A moving average
+is a calculation, not a trading signal or backtest. Its value at a position
+uses no prices from later positions.
