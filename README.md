@@ -137,5 +137,29 @@ moving_average_signal([10, 10, 10, 20, 30, 20, 10], 2, 3)
 # [None, None, 0, 1, 1, 1, 0]
 ```
 
-A signal at a candle close can only be acted on after that close. A future
-backtest must apply it at a later candle and account for execution costs.
+A signal at a candle close can only be acted on after that close. The backtest
+below applies it at the next candle's open and can account for trading fees.
+
+## Long/flat backtest
+
+`backtest_long_flat` runs a minimal all-in or all-out simulation using candles
+and aligned signals. A signal from candle `i` executes at candle `i + 1`'s
+open. `1` buys with all available cash, `0` sells all held units, and `None`
+leaves the position unchanged. Repeated `1` or `0` values do not repeat a trade
+when the portfolio is already in that state.
+
+```python
+from quantengine import backtest_long_flat, moving_average_signal
+
+signals = moving_average_signal([candle.close for candle in candles], 5, 20)
+result = backtest_long_flat(candles, signals, initial_cash=1000, fee_rate=0.001)
+print(result.equity[-1], result.trades)
+```
+
+`result.equity` gives cash plus held units valued at each candle close.
+`result.trades` records each buy or sell, including its fee. `result.cash` and
+`result.units` show the final holdings. A buy spends cash on units plus a fee;
+a sell deducts the fee from proceeds. Any position still open at the end is
+valued at the final close without a forced sale. The model has no slippage,
+spread, dividends, borrowing, or portfolio cash flows. It is a teaching
+simulation, not a live trading system.
