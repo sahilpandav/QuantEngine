@@ -7,6 +7,7 @@ from quantengine.binance import fetch_binance_history, fetch_binance_klines
 from quantengine.cache import cached_binance_history
 from quantengine.indicators import moving_average_signal, simple_moving_average
 from quantengine.backtest import BacktestResult, Trade, backtest_long_flat
+from quantengine.performance import drawdown_series, maximum_drawdown
 
 __all__ = [
     "arithmetic_returns",
@@ -25,4 +26,6 @@ __all__ = [
     "Trade",
     "BacktestResult",
     "backtest_long_flat",
+    "drawdown_series",
+    "maximum_drawdown",
 ]

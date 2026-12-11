@@ -163,3 +163,24 @@ a sell deducts the fee from proceeds. Any position still open at the end is
 valued at the final close without a forced sale. The model has no slippage,
 spread, dividends, borrowing, or portfolio cash flows. It is a teaching
 simulation, not a live trading system.
+
+## Drawdown
+
+`drawdown_series` compares each equity value with the highest value seen so
+far. It returns `0` at a new high and a negative decimal below that high.
+`maximum_drawdown` returns the largest loss as a positive decimal.
+
+```python
+from quantengine import drawdown_series, maximum_drawdown
+
+drawdown_series([100, 120, 90, 130, 104])
+# [0.0, 0.0, -0.25, 0.0, -0.2]
+maximum_drawdown([100, 120, 90, 130, 104])
+# 0.25, meaning a 25% fall from a prior peak
+
+# Backtest results can be passed in directly:
+maximum_drawdown(result.equity)
+```
+
+Equity must start above zero and remain nonnegative. A zero later value is a
+100% drawdown. An empty series has no maximum drawdown and raises `ValueError`.
