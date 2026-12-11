@@ -35,6 +35,26 @@ data, with a 100-page safety cap, and keeps only completed candles. It does not
 fill missing intervals or cache downloads. A range before a symbol's listing
 may return no candles.
 
+To save an exact historical query as a local CSV snapshot, choose a cache
+directory:
+
+```python
+from quantengine import cached_binance_history
+
+candles = cached_binance_history(
+    "BTCUSDT", "1d",
+    datetime(2024, 1, 1, tzinfo=timezone.utc),
+    datetime(2024, 2, 1, tzinfo=timezone.utc),
+    cache_dir="data/cache",
+)
+```
+
+The first call downloads and writes a CSV file; later calls with the same
+symbol, interval, and date range load it through the validated CSV loader.
+Snapshots do not expire automatically. Pass `refresh=True` to download and
+replace one, especially for a range near the present. Different ranges get
+different files. An empty result is cached as a CSV with a header.
+
 ## Run the first component
 
 From the project root in PowerShell, create and use the virtual environment:
