@@ -17,6 +17,7 @@ from quantengine import (
     maximum_drawdown,
     moving_average_signal,
     summarize_trades,
+    summarize_candles,
 )
 
 
@@ -118,6 +119,7 @@ def main() -> None:
         candles = provider.load()
         if not candles:
             raise ValueError("data source returned no completed candles")
+        dataset_summary = summarize_candles(candles)
         closes = [candle.close for candle in candles]
         signals = moving_average_signal(closes, args.short, args.long)
         result = backtest_long_flat(
@@ -142,6 +144,7 @@ def main() -> None:
     total_return = result.equity[-1] / args.initial_cash - 1.0
     drawdown = maximum_drawdown(result.equity)
     print(f"Data source: {source}")
+    print(f"Dataset SHA-256: {dataset_summary.content_sha256}")
     print(f"Period: {candles[0].timestamp.isoformat()} to {candles[-1].timestamp.isoformat()}")
     print(f"Strategy: SMA {args.short}/{args.long}; starting cash: {args.initial_cash:.2f}; fee rate: {args.fee_rate:.2%}")
     print(f"Candles: {len(candles)}")

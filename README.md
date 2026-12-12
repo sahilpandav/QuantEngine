@@ -23,9 +23,9 @@ Python engine is independent of both future application layers.
 
 Phase 1, architecture and environment setup, is complete in the current
 workspace. Phase 2, the market-data engine, is under way: the existing CSV and
-Binance sources now share a provider interface, while other planned data
-capabilities remain pending. Later phases will add vectorized and event-driven
-backtesting before the web application.
+Binance sources now share a provider interface, and candle-content summaries
+are available. Other planned data capabilities remain pending. Later phases
+will add vectorized and event-driven backtesting before the web application.
 
 The first live provider is Binance Spot public market data:
 
@@ -61,6 +61,27 @@ directory and optional refresh. All providers may return an empty list and do
 not fill missing market intervals. A local CSV cannot establish whether its
 last candle was unfinished when the file was created. The backtester consumes
 `Candle` records and does not need to know which provider supplied them.
+
+## Dataset content summary
+
+`summarize_candles(candles)` returns the candle count, first and last UTC
+timestamps, and a versioned SHA-256 fingerprint of the ordered OHLCV content.
+The CLI prints this fingerprint alongside its data-source label:
+
+```python
+from quantengine import summarize_candles
+
+summary = summarize_candles(offline_candles)
+print(summary.candle_count, summary.content_sha256)
+```
+
+The same candle values have the same fingerprint even if their timestamps were
+originally written with different timezone offsets or were saved and reloaded
+from CSV. Changing a price or volume will normally change the fingerprint. The summary
+checks timestamp order and OHLCV consistency, but a fingerprint cannot prove
+that market data is authentic or complete. It does not include source, symbol,
+timeframe, adjustment policy, strategy settings, or the backtest configuration.
+Those must be recorded separately to reproduce a full research run.
 
 For a bounded historical range, use timezone-aware start and end dates:
 
