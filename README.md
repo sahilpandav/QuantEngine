@@ -22,9 +22,10 @@ event-driven engine. There is no FastAPI backend or React frontend yet. The
 Python engine is independent of both future application layers.
 
 Phase 1, architecture and environment setup, is complete in the current
-workspace. Phase 2, the market-data engine, is under way: the existing CSV and
-Binance sources now share a provider interface, and candle-content summaries
-are available. Other planned data capabilities remain pending. Later phases
+workspace. Phase 2, the market-data engine, now has CSV, Binance Spot, and
+Yahoo daily providers; Parquet snapshots, request/content descriptions,
+conservative resampling, and exchange-session coverage checks. Its documented
+provider and corporate-action limits remain important. Later phases
 will add vectorized and event-driven backtesting before the web application.
 
 The first live provider is Binance Spot public market data:
@@ -45,7 +46,8 @@ historical dataset.
 
 `MarketDataProvider.load()` gives the CLI and research scripts one way to load
 chronological `Candle` records. The existing sources are wrapped by
-`CsvProvider`, `BinanceRecentProvider`, and `BinanceHistoryProvider`:
+`CsvProvider`, `ParquetProvider`, `BinanceRecentProvider`,
+`BinanceHistoryProvider`, and `YahooDailyProvider`:
 
 ```python
 from quantengine import CsvProvider, BinanceRecentProvider
@@ -61,6 +63,74 @@ directory and optional refresh. All providers may return an empty list and do
 not fill missing market intervals. A local CSV cannot establish whether its
 last candle was unfinished when the file was created. The backtester consumes
 `Candle` records and does not need to know which provider supplied them.
+
+## Phase 2: Yahoo, Parquet, resampling, and session checks
+
+Install with `python -m pip install -e .`. `yfinance` supplies public Yahoo
+history, `pyarrow` handles Parquet storage, and `exchange-calendars` supplies
+exchange session dates. Downloaded market datasets are not committed; check
+vendor rights before redistributing prices.
+
+Yahoo support is deliberately limited to **daily** equity/ETF bars with an
+inclusive start and exclusive end. The end must exclude the current session.
+`auto_adjust=True` requests OHLC adjusted for splits and dividends; `False`
+requests Yahoo OHLC that is still split-adjusted but not dividend-adjusted.
+`load_dataset()` keeps dividend and split records for
+inspection, while `load()` supplies only candles to the common engine API.
+The existing backtester does not credit dividends or change share quantities
+for splits. Volume is preserved as Yahoo reports it. Vendor history can be
+revised; `refresh=True` deliberately replaces a cached snapshot.
+
+```python
+from datetime import date
+from quantengine import YahooDailyProvider, inspect_daily_sessions
+
+provider = YahooDailyProvider(
+    "SPY", date(2024, 1, 2), date(2024, 2, 1), cache_dir="data/cache"
+)
+dataset = provider.load_dataset()  # candles and corporate-action records
+coverage = inspect_daily_sessions(dataset.candles, "XNYS",
+                                  date(2024, 1, 2), date(2024, 2, 1))
+print(coverage.missing_sessions)
+```
+
+Choose the calendar for the asset's exchange; `XNYS` is not a universal Yahoo
+calendar. The check distinguishes scheduled sessions from weekends and
+holidays, and reports missing or unexpected daily dates without filling them.
+It does not verify vendor prices or analyze intraday halts.
+
+```python
+from datetime import timedelta
+from quantengine import load_parquet, resample_fixed, save_parquet
+
+save_parquet("data/cache/my-bars.parquet", dataset.candles)
+assert load_parquet("data/cache/my-bars.parquet") == dataset.candles
+
+# For a complete, UTC-aligned, continuous-market hourly series:
+two_hour_bars = resample_fixed(hourly_candles, timedelta(hours=1),
+                               timedelta(hours=2))
+```
+
+Resampling takes the first open, maximum high, minimum low, last close, and
+sum of volume. It rejects missing source candles and partial buckets. Fixed
+UTC intervals are intended for continuous markets, not equity sessions or
+variable-length months. Parquet reads check the schema and candle values.
+Yahoo's cache uses Parquet bars and a JSON manifest for the query, content
+hash, and corporate actions. The existing Binance history cache remains CSV;
+its candles can also be exported with `save_parquet`.
+
+The CLI accepts `.parquet` input and Yahoo daily requests:
+
+```powershell
+python -m examples.run_backtest --yahoo-symbol SPY --start 2024-01-02 --end 2024-02-01
+python -m examples.run_backtest examples/sample_prices.csv --save-parquet data/cache/sample.parquet
+```
+
+Yahoo's [history documentation](https://ranaroussi.github.io/yfinance/reference/yfinance.price_history.html)
+describes its date bounds and intraday limits; this implementation exposes
+daily history only. See [Apache Arrow Parquet](https://arrow.apache.org/docs/python/parquet.html)
+and [exchange-calendars](https://pypi.org/project/exchange_calendars/) for
+the storage and session definitions.
 
 ## Dataset content summary
 

@@ -1,2 +1,2 @@
-# No third-party runtime dependencies are required for the current components.
-# Add pinned, justified packages when their corresponding components are built.
+# Runtime dependencies are declared in pyproject.toml. Install with:
+# python -m pip install -e .

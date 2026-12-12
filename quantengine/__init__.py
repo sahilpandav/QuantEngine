@@ -10,8 +10,14 @@ from quantengine.backtest import (BacktestResult, PortfolioSnapshot, Trade,
                                  TradeSummary, backtest_long_flat, summarize_trades)
 from quantengine.performance import drawdown_series, maximum_drawdown
 from quantengine.providers import (BinanceHistoryProvider, BinanceRecentProvider,
-                                   CsvProvider, MarketDataProvider, ProviderRequest)
+                                   CsvProvider, MarketDataProvider, ParquetProvider,
+                                   ProviderRequest, YahooDailyProvider)
 from quantengine.dataset import DatasetSummary, summarize_candles
+from quantengine.storage import load_parquet, save_parquet
+from quantengine.yahoo import CorporateAction, YahooDailyData, fetch_yahoo_daily
+from quantengine.yahoo_cache import cached_yahoo_daily
+from quantengine.resampling import resample_fixed
+from quantengine.calendar_quality import SessionCoverage, inspect_daily_sessions
 
 __all__ = [
     "arithmetic_returns",
@@ -40,9 +46,14 @@ __all__ = [
     "maximum_drawdown",
     "MarketDataProvider",
     "CsvProvider",
+    "ParquetProvider",
+    "YahooDailyProvider",
     "BinanceRecentProvider",
     "BinanceHistoryProvider",
     "ProviderRequest",
     "DatasetSummary",
     "summarize_candles",
+    "load_parquet", "save_parquet", "CorporateAction", "YahooDailyData",
+    "fetch_yahoo_daily", "cached_yahoo_daily", "resample_fixed",
+    "SessionCoverage", "inspect_daily_sessions",
 ]

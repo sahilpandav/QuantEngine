@@ -2,13 +2,16 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import TypedDict
 
 from quantengine.binance import fetch_binance_history, fetch_binance_klines
 from quantengine.cache import cached_binance_history
 from quantengine.data import Candle, load_ohlcv_csv
+from quantengine.storage import load_parquet
+from quantengine.yahoo import YahooDailyData, fetch_yahoo_daily
+from quantengine.yahoo_cache import cached_yahoo_daily
 
 
 class ProviderRequestData(TypedDict):
@@ -62,6 +65,55 @@ class CsvProvider(MarketDataProvider):
 
     def describe_request(self) -> ProviderRequest:
         return ProviderRequest("csv", "file", (("path", str(self.path)),), "unknown")
+
+
+@dataclass(frozen=True)
+class ParquetProvider(MarketDataProvider):
+    path: str | Path
+
+    def load(self) -> list[Candle]:
+        return load_parquet(self.path)
+
+    def describe_request(self) -> ProviderRequest:
+        return ProviderRequest("parquet", "file", (("path", str(self.path)),), "unknown")
+
+
+@dataclass(frozen=True)
+class YahooDailyProvider(MarketDataProvider):
+    symbol: str
+    start: date
+    end: date
+    auto_adjust: bool = True
+    cache_dir: str | Path | None = None
+    refresh: bool = False
+
+    def load_dataset(self) -> YahooDailyData:
+        """Load bars and action records; `load` exposes the common candle API."""
+        if self.cache_dir is None:
+            if self.refresh:
+                raise ValueError("refresh requires a cache directory")
+            return fetch_yahoo_daily(self.symbol, self.start, self.end,
+                                     auto_adjust=self.auto_adjust)
+        return cached_yahoo_daily(
+            self.symbol, self.start, self.end, self.cache_dir,
+            auto_adjust=self.auto_adjust, refresh=self.refresh,
+        )
+
+    def load(self) -> list[Candle]:
+        return self.load_dataset().candles
+
+    def describe_request(self) -> ProviderRequest:
+        parameters = [
+            ("symbol", self.symbol), ("interval", "1d"),
+            ("start", self.start.isoformat()), ("end_exclusive", self.end.isoformat()),
+        ]
+        if self.cache_dir is not None:
+            parameters.extend((("cache_dir", str(self.cache_dir)),
+                               ("refresh_requested", str(self.refresh).lower())))
+        return ProviderRequest(
+            "yahoo_finance", "daily_history", tuple(parameters),
+            "yahoo_split_dividend_adjusted_ohlc" if self.auto_adjust else "yahoo_split_adjusted_ohlc",
+        )
 
 
 @dataclass(frozen=True)

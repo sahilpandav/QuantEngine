@@ -8,7 +8,11 @@ version = "0.1.0"
 description = "An incremental quantitative research and backtesting engine"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "yfinance>=1.8,<2",
+    "pyarrow>=26,<27",
+    "exchange-calendars>=4.13.4,<5",
+]
 
 [project.optional-dependencies]
 dev = ["ruff==0.17.7"]

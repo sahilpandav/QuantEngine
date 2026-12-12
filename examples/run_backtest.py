@@ -13,12 +13,15 @@ from quantengine import (
     Candle,
     CsvProvider,
     MarketDataProvider,
+    ParquetProvider,
+    YahooDailyProvider,
     backtest_long_flat,
     breakout_signal,
     maximum_drawdown,
     moving_average_signal,
     summarize_trades,
     summarize_candles,
+    save_parquet,
 )
 
 
@@ -69,7 +72,10 @@ def write_results_csv(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv_path", nargs="?", type=Path,
-                        help="optional local OHLCV CSV for an offline run")
+                        help="optional local OHLCV CSV or Parquet for an offline run")
+    parser.add_argument("--yahoo-symbol", help="Yahoo daily equity/ETF symbol")
+    parser.add_argument("--no-auto-adjust", action="store_true",
+                        help="request Yahoo OHLC without automatic price adjustment")
     parser.add_argument("--symbol", default="BTCUSDT", help="Binance Spot pair")
     parser.add_argument("--interval", default="1d", help="Binance candle interval")
     parser.add_argument("--limit", type=int, default=200,
@@ -84,6 +90,8 @@ def main() -> None:
                         help="print every OHLCV candle used in the backtest")
     parser.add_argument("--output", type=Path,
                         help="save candle-by-candle signals, trades, and equity to CSV")
+    parser.add_argument("--save-parquet", type=Path,
+                        help="save the validated input candles as Parquet")
     parser.add_argument("--short", type=int, default=5, help="short average window")
     parser.add_argument("--long", type=int, default=20, help="long average window")
     parser.add_argument("--breakout-lookback", type=int, default=20,
@@ -101,12 +109,30 @@ def main() -> None:
         parser.error("--output must differ from the input CSV path")
     if args.refresh and not args.start:
         parser.error("--refresh requires --start and --end")
+    if args.yahoo_symbol and (args.csv_path or not args.start):
+        parser.error("--yahoo-symbol requires --start and --end and no local file")
+    if args.no_auto_adjust and not args.yahoo_symbol:
+        parser.error("--no-auto-adjust requires --yahoo-symbol")
+    if args.csv_path and args.save_parquet and args.csv_path.resolve() == args.save_parquet.resolve():
+        parser.error("--save-parquet must differ from the input file")
 
     try:
         provider: MarketDataProvider
         if args.csv_path:
-            provider = CsvProvider(args.csv_path)
-            source = f"Local CSV: {args.csv_path}"
+            if args.csv_path.suffix.lower() == ".parquet":
+                provider = ParquetProvider(args.csv_path)
+                source = f"Local Parquet: {args.csv_path}"
+            else:
+                provider = CsvProvider(args.csv_path)
+                source = f"Local CSV: {args.csv_path}"
+        elif args.yahoo_symbol:
+            provider = YahooDailyProvider(
+                args.yahoo_symbol, date.fromisoformat(args.start),
+                date.fromisoformat(args.end),
+                auto_adjust=not args.no_auto_adjust,
+                cache_dir=args.cache_dir, refresh=args.refresh,
+            )
+            source = f"Yahoo daily {args.yahoo_symbol}, {args.start} to {args.end} (Parquet cache)"
         elif args.start:
             start = datetime.combine(date.fromisoformat(args.start), time.min, timezone.utc)
             end = datetime.combine(date.fromisoformat(args.end), time.min, timezone.utc)
@@ -122,6 +148,8 @@ def main() -> None:
             raise ValueError("data source returned no completed candles")
         provider_request = provider.describe_request()
         dataset_summary = summarize_candles(candles)
+        if args.save_parquet:
+            save_parquet(args.save_parquet, candles)
         closes = [candle.close for candle in candles]
         signals = moving_average_signal(closes, args.short, args.long)
         result = backtest_long_flat(
