@@ -7,12 +7,13 @@ from pathlib import Path
 
 from quantengine import (
     BacktestResult,
+    BinanceHistoryProvider,
+    BinanceRecentProvider,
     Candle,
+    CsvProvider,
+    MarketDataProvider,
     backtest_long_flat,
     breakout_signal,
-    cached_binance_history,
-    fetch_binance_klines,
-    load_ohlcv_csv,
     maximum_drawdown,
     moving_average_signal,
     summarize_trades,
@@ -100,20 +101,21 @@ def main() -> None:
         parser.error("--refresh requires --start and --end")
 
     try:
+        provider: MarketDataProvider
         if args.csv_path:
-            candles = load_ohlcv_csv(args.csv_path)
+            provider = CsvProvider(args.csv_path)
             source = f"Local CSV: {args.csv_path}"
         elif args.start:
             start = datetime.combine(date.fromisoformat(args.start), time.min, timezone.utc)
             end = datetime.combine(date.fromisoformat(args.end), time.min, timezone.utc)
-            candles = cached_binance_history(
-                args.symbol, args.interval, start, end, args.cache_dir,
-                refresh=args.refresh,
+            provider = BinanceHistoryProvider(
+                args.symbol, args.interval, start, end, args.cache_dir, args.refresh,
             )
             source = f"Binance Spot {args.symbol} {args.interval}, {args.start} to {args.end} UTC (CSV cache)"
         else:
-            candles = fetch_binance_klines(args.symbol, args.interval, args.limit)
+            provider = BinanceRecentProvider(args.symbol, args.interval, args.limit)
             source = f"Binance Spot {args.symbol} {args.interval}, recent candles (live request)"
+        candles = provider.load()
         if not candles:
             raise ValueError("data source returned no completed candles")
         closes = [candle.close for candle in candles]

@@ -9,6 +9,8 @@ from quantengine.indicators import breakout_signal, moving_average_signal, simpl
 from quantengine.backtest import (BacktestResult, PortfolioSnapshot, Trade,
                                  TradeSummary, backtest_long_flat, summarize_trades)
 from quantengine.performance import drawdown_series, maximum_drawdown
+from quantengine.providers import (BinanceHistoryProvider, BinanceRecentProvider,
+                                   CsvProvider, MarketDataProvider)
 
 __all__ = [
     "arithmetic_returns",
@@ -33,4 +35,8 @@ __all__ = [
     "summarize_trades",
     "drawdown_series",
     "maximum_drawdown",
+    "MarketDataProvider",
+    "CsvProvider",
+    "BinanceRecentProvider",
+    "BinanceHistoryProvider",
 ]

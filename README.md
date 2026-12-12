@@ -22,10 +22,9 @@ event-driven engine. There is no FastAPI backend or React frontend yet. The
 Python engine is independent of both future application layers.
 
 Phase 1, architecture and environment setup, is complete in the current
-workspace. The package configuration, install smoke check, unit tests, initial
-lint check, and architecture review are in place. The next planned phase
-expands the market-data engine with a shared provider interface and additional
-data capabilities. Later phases will add vectorized and event-driven
+workspace. Phase 2, the market-data engine, is under way: the existing CSV and
+Binance sources now share a provider interface, while other planned data
+capabilities remain pending. Later phases will add vectorized and event-driven
 backtesting before the web application.
 
 The first live provider is Binance Spot public market data:
@@ -41,6 +40,27 @@ This fetches at most one page (1,000 candles maximum), excludes the unfinished
 current candle, and requires network access. It uses Binance's public market
 data endpoint without an API key. A one-page response is not a complete
 historical dataset.
+
+## Market-data provider interface
+
+`MarketDataProvider.load()` gives the CLI and research scripts one way to load
+chronological `Candle` records. The existing sources are wrapped by
+`CsvProvider`, `BinanceRecentProvider`, and `BinanceHistoryProvider`:
+
+```python
+from quantengine import CsvProvider, BinanceRecentProvider
+
+offline_candles = CsvProvider("examples/sample_prices.csv").load()
+recent_candles = BinanceRecentProvider("BTCUSDT", "1d", 100).load()
+```
+
+Each provider keeps its own settings. CSV still uses the validated loader;
+Binance still uses its public fetch functions and excludes unfinished candles.
+Historical Binance requests can use `BinanceHistoryProvider` with a cache
+directory and optional refresh. All providers may return an empty list and do
+not fill missing market intervals. A local CSV cannot establish whether its
+last candle was unfinished when the file was created. The backtester consumes
+`Candle` records and does not need to know which provider supplied them.
 
 For a bounded historical range, use timezone-aware start and end dates:
 
