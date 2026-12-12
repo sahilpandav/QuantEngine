@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 from examples.run_backtest import write_results_csv
-from quantengine import backtest_long_flat, load_ohlcv_csv, moving_average_signal
+from quantengine import (backtest_long_flat, breakout_signal, load_ohlcv_csv,
+                         moving_average_signal)
 
 
 class ResultsExportTests(unittest.TestCase):
@@ -13,11 +14,14 @@ class ResultsExportTests(unittest.TestCase):
         candles = load_ohlcv_csv(sample)
         signals = moving_average_signal([candle.close for candle in candles], 2, 3)
         result = backtest_long_flat(candles, signals)
+        breakout_signals = breakout_signal(candles, 2)
+        breakout_result = backtest_long_flat(candles, breakout_signals)
         benchmark = backtest_long_flat(candles, [1] * len(candles))
 
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "results.csv"
-            write_results_csv(output, candles, signals, result, benchmark)
+            write_results_csv(output, candles, signals, result,
+                              breakout_signals, breakout_result, benchmark)
             with output.open(encoding="utf-8", newline="") as source:
                 rows = list(csv.DictReader(source))
 
@@ -30,6 +34,11 @@ class ResultsExportTests(unittest.TestCase):
         self.assertEqual(float(rows[-1]["equity_at_close"]), result.equity[-1])
         self.assertEqual(float(rows[-1]["benchmark_equity_at_close"]),
                          benchmark.equity[-1])
+        self.assertEqual(rows[0]["breakout_signal_at_close"], "")
+        self.assertEqual(rows[4]["breakout_trade_at_open"], "buy")
+        self.assertEqual(rows[7]["breakout_trade_at_open"], "sell")
+        self.assertEqual(float(rows[-1]["breakout_equity_at_close"]),
+                         breakout_result.equity[-1])
 
 
 if __name__ == "__main__":

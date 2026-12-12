@@ -9,6 +9,7 @@ from quantengine import (
     BacktestResult,
     Candle,
     backtest_long_flat,
+    breakout_signal,
     cached_binance_history,
     fetch_binance_klines,
     load_ohlcv_csv,
@@ -20,23 +21,30 @@ from quantengine import (
 
 def write_results_csv(
     path: Path, candles: list[Candle], signals: list[int | None],
-    result: BacktestResult, benchmark: BacktestResult,
+    result: BacktestResult, breakout_signals: list[int | None],
+    breakout_result: BacktestResult, benchmark: BacktestResult,
 ) -> None:
-    """Save each close's signal and portfolio state with any next-open trade."""
+    """Save each close's signals and portfolio state with next-open trades."""
     path.parent.mkdir(parents=True, exist_ok=True)
     trades_by_time = {trade.timestamp: trade for trade in result.trades}
+    breakout_trades_by_time = {trade.timestamp: trade for trade in breakout_result.trades}
     with path.open("w", encoding="utf-8", newline="") as target:
         writer = csv.writer(target)
         writer.writerow((
             "timestamp", "open", "high", "low", "close", "volume",
             "signal_at_close", "trade_at_open", "trade_fee", "realized_pnl",
             "cash_at_close", "units_at_close", "equity_at_close",
+            "breakout_signal_at_close", "breakout_trade_at_open",
+            "breakout_trade_fee", "breakout_realized_pnl",
+            "breakout_equity_at_close",
             "benchmark_equity_at_close",
         ))
-        for candle, signal, snapshot, benchmark_equity in zip(
-            candles, signals, result.snapshots, benchmark.equity,
+        for candle, signal, snapshot, breakout_decision, breakout_equity, benchmark_equity in zip(
+            candles, signals, result.snapshots, breakout_signals,
+            breakout_result.equity, benchmark.equity,
         ):
             trade = trades_by_time.get(candle.timestamp)
+            breakout_trade = breakout_trades_by_time.get(candle.timestamp)
             writer.writerow((
                 candle.timestamp.isoformat(), candle.open, candle.high,
                 candle.low, candle.close, candle.volume,
@@ -45,6 +53,12 @@ def write_results_csv(
                 trade.fee if trade else "",
                 trade.realized_pnl if trade and trade.realized_pnl is not None else "",
                 snapshot.cash, snapshot.units, snapshot.equity,
+                "" if breakout_decision is None else breakout_decision,
+                breakout_trade.side if breakout_trade else "",
+                breakout_trade.fee if breakout_trade else "",
+                (breakout_trade.realized_pnl
+                 if breakout_trade and breakout_trade.realized_pnl is not None else ""),
+                breakout_equity,
                 benchmark_equity,
             ))
 
@@ -69,6 +83,8 @@ def main() -> None:
                         help="save candle-by-candle signals, trades, and equity to CSV")
     parser.add_argument("--short", type=int, default=5, help="short average window")
     parser.add_argument("--long", type=int, default=20, help="long average window")
+    parser.add_argument("--breakout-lookback", type=int, default=20,
+                        help="prior candles used for breakout highs and lows")
     parser.add_argument("--initial-cash", type=float, default=1000.0)
     parser.add_argument("--fee-rate", type=float, default=0.0,
                         help="decimal fee on each trade, such as 0.001 for 0.1%%")
@@ -105,13 +121,19 @@ def main() -> None:
         result = backtest_long_flat(
             candles, signals, initial_cash=args.initial_cash, fee_rate=args.fee_rate,
         )
+        breakout_signals = breakout_signal(candles, args.breakout_lookback)
+        breakout_result = backtest_long_flat(
+            candles, breakout_signals,
+            initial_cash=args.initial_cash, fee_rate=args.fee_rate,
+        )
         # Both runs first act at the second candle's open and pay the same fee.
         buy_and_hold = backtest_long_flat(
             candles, [1] * len(candles),
             initial_cash=args.initial_cash, fee_rate=args.fee_rate,
         )
         if args.output:
-            write_results_csv(args.output, candles, signals, result, buy_and_hold)
+            write_results_csv(args.output, candles, signals, result,
+                              breakout_signals, breakout_result, buy_and_hold)
     except (OSError, ValueError) as error:
         parser.error(str(error))
 
@@ -153,6 +175,15 @@ def main() -> None:
     print(f"  Fees paid: {summary.total_fees:.2f}")
     print(f"  Held at close: {summary.candles_held}/{len(candles)} candles ({exposure}); "
           f"open position: {'yes' if summary.open_position else 'no'}")
+    breakout_return = breakout_result.equity[-1] / args.initial_cash - 1.0
+    breakout_summary = summarize_trades(breakout_result)
+    print(f"Breakout comparison (prior {args.breakout_lookback} candle highs/lows):")
+    print(f"  Final equity: {breakout_result.equity[-1]:.2f}")
+    print(f"  Total return: {breakout_return:.2%}")
+    print(f"  Maximum drawdown: {max(0.0, maximum_drawdown(breakout_result.equity)):.2%}")
+    print(f"  Completed trades: {breakout_summary.completed_trades}; "
+          f"fees paid: {breakout_summary.total_fees:.2f}")
+    print(f"SMA minus breakout return: {total_return - breakout_return:+.2%}")
     benchmark_return = buy_and_hold.equity[-1] / args.initial_cash - 1.0
     print("Buy and hold benchmark (buy at second candle's open):")
     print(f"  Final equity: {buy_and_hold.equity[-1]:.2f}")

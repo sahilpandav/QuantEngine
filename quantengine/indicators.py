@@ -3,6 +3,8 @@
 import math
 from collections.abc import Iterable
 
+from quantengine.data import Candle
+
 
 def simple_moving_average(prices: Iterable[float], window: int) -> list[float | None]:
     """Average each price and its preceding window - 1 prices.
@@ -44,3 +46,31 @@ def moving_average_signal(
         None if slow is None else int(fast is not None and fast > slow)
         for fast, slow in zip(short_average, long_average)
     ]
+
+
+def breakout_signal(candles: Iterable[Candle], lookback: int) -> list[int | None]:
+    """Signal long above prior highs, flat below prior lows, otherwise hold.
+
+    The current candle is excluded from the lookback. Signals are calculated
+    at the close and must be executed at a later candle's open.
+    """
+    if isinstance(lookback, bool) or not isinstance(lookback, int) or lookback < 1:
+        raise ValueError("lookback must be a positive integer")
+    observations = list(candles)
+    for candle in observations:
+        if (any(not math.isfinite(value) or value <= 0
+                for value in (candle.high, candle.low, candle.close))
+                or not candle.low <= candle.close <= candle.high):
+            raise ValueError("candles must have finite, positive, consistent high, low, and close prices")
+
+    signals: list[int | None] = []
+    state: int | None = None
+    for index, candle in enumerate(observations):
+        if index >= lookback:
+            previous = observations[index - lookback:index]
+            if candle.close > max(item.high for item in previous):
+                state = 1
+            elif candle.close < min(item.low for item in previous):
+                state = 0
+        signals.append(state)
+    return signals

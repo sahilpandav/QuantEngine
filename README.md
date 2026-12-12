@@ -222,8 +222,18 @@ python -m examples.run_backtest --output results/btc-backtest.csv
 Each output row contains an OHLCV candle, the signal calculated at that
 candle's close, any trade executed at that candle's open from the preceding
 signal, and the strategy's closing cash, units, and equity. It also contains
-the buy and hold benchmark's closing equity. This is a results file; it does
+the breakout strategy's signal, trades, and closing equity, plus the buy and hold
+benchmark's closing equity. This is a results file; it does
 not change the Binance data source or place any trade.
+
+The command also compares the moving-average strategy with a breakout
+strategy on the same candles, starting cash, and fee rate. At each close,
+breakout signals long if that close exceeds every high from the preceding
+20 candles, or flat if it falls below every preceding low. Otherwise it keeps
+its prior signal. Use `--breakout-lookback 10` to change the window. It waits
+for a full prior window and its first breakout before entering a position;
+both strategies execute signals at the next candle's open. The comparison
+reports final equity, return, maximum drawdown, completed trades, and fees.
 
 For a fixed historical period, specify UTC dates. The end date is excluded:
 
