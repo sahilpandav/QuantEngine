@@ -63,9 +63,10 @@ From the project root in PowerShell, create and use the virtual environment:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --editable .
+.\.venv\Scripts\python.exe -m pip install --editable ".[dev]"
 .\.venv\Scripts\python.exe scripts\smoke_package.py
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\ruff.exe check quantengine examples scripts tests
 .\.venv\Scripts\python.exe -c "from quantengine import arithmetic_returns, cumulative_returns; print(cumulative_returns(arithmetic_returns([100, 105, 102])))"
 ```
 
@@ -75,6 +76,9 @@ Setuptools as a build dependency; the engine has no third-party runtime
 dependencies yet. The smoke script verifies the installed package metadata and
 a hand-calculated 5% return. It does not replace the financial correctness
 tests or prove that the full planned platform is complete.
+The optional `dev` install adds Ruff for source checks; it is not needed to
+import or run the engine. Ruff checks basic source errors and unused names.
+The unit tests still provide the evidence for financial behavior.
 
 `arithmetic_returns` expects chronological, finite, positive prices with a
 consistent corporate action adjustment policy. It returns one fewer result than
