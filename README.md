@@ -1,7 +1,9 @@
 # QuantEngine
 
 An incremental, learning focused quantitative research platform. The current
-components are a validated CSV OHLCV loader and independent Python calculations.
+prototype includes validated market data, independent calculations, and a
+single-asset long/flat backtest. The Python engine can be installed and
+imported without starting an API or frontend.
 
 The first live provider is Binance Spot public market data:
 
@@ -61,9 +63,18 @@ From the project root in PowerShell, create and use the virtual environment:
 
 ```powershell
 python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --editable .
+.\.venv\Scripts\python.exe scripts\smoke_package.py
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe -c "from quantengine import arithmetic_returns, cumulative_returns; print(cumulative_returns(arithmetic_returns([100, 105, 102])))"
 ```
+
+The editable install makes `quantengine` importable from outside the project
+directory while reflecting local source edits. `pyproject.toml` declares
+Setuptools as a build dependency; the engine has no third-party runtime
+dependencies yet. The smoke script verifies the installed package metadata and
+a hand-calculated 5% return. It does not replace the financial correctness
+tests or prove that the full planned platform is complete.
 
 `arithmetic_returns` expects chronological, finite, positive prices with a
 consistent corporate action adjustment policy. It returns one fewer result than

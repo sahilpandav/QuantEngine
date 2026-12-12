@@ -4,3 +4,13 @@ __pycache__/
 .pytest_cache/
 data/cache/
 results/
+*.egg-info/
+build/
+dist/
+AGENTS.md
+ARCHITECTURE.md
+CHANGELOG.md
+LEARNING_LOG.md
+PROGRESS.md
+PROJECT_SPEC.md
+ROADMAP.md
