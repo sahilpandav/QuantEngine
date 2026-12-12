@@ -2,12 +2,39 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import TypedDict
 
 from quantengine.binance import fetch_binance_history, fetch_binance_klines
 from quantengine.cache import cached_binance_history
 from quantengine.data import Candle, load_ohlcv_csv
+
+
+class ProviderRequestData(TypedDict):
+    source: str
+    mode: str
+    parameters: dict[str, str]
+    price_adjustment: str
+
+
+@dataclass(frozen=True)
+class ProviderRequest:
+    """Source settings requested by a provider, separate from candle content."""
+
+    source: str
+    mode: str
+    parameters: tuple[tuple[str, str], ...]
+    price_adjustment: str
+
+    def to_dict(self) -> ProviderRequestData:
+        """Return a JSON-compatible description of the requested data source."""
+        return {
+            "source": self.source,
+            "mode": self.mode,
+            "parameters": dict(self.parameters),
+            "price_adjustment": self.price_adjustment,
+        }
 
 
 class MarketDataProvider(ABC):
@@ -21,6 +48,10 @@ class MarketDataProvider(ABC):
     def load(self) -> list[Candle]:
         """Load candles using this provider's source-specific configuration."""
 
+    @abstractmethod
+    def describe_request(self) -> ProviderRequest:
+        """Describe requested source settings without claiming a fetch occurred."""
+
 
 @dataclass(frozen=True)
 class CsvProvider(MarketDataProvider):
@@ -28,6 +59,9 @@ class CsvProvider(MarketDataProvider):
 
     def load(self) -> list[Candle]:
         return load_ohlcv_csv(self.path)
+
+    def describe_request(self) -> ProviderRequest:
+        return ProviderRequest("csv", "file", (("path", str(self.path)),), "unknown")
 
 
 @dataclass(frozen=True)
@@ -38,6 +72,14 @@ class BinanceRecentProvider(MarketDataProvider):
 
     def load(self) -> list[Candle]:
         return fetch_binance_klines(self.symbol, self.interval, self.limit)
+
+    def describe_request(self) -> ProviderRequest:
+        return ProviderRequest(
+            "binance_spot", "recent",
+            (("symbol", self.symbol), ("interval", self.interval),
+             ("limit", str(self.limit))),
+            "raw_spot_ohlcv",
+        )
 
 
 @dataclass(frozen=True)
@@ -58,3 +100,24 @@ class BinanceHistoryProvider(MarketDataProvider):
             self.symbol, self.interval, self.start, self.end,
             self.cache_dir, refresh=self.refresh,
         )
+
+    def describe_request(self) -> ProviderRequest:
+        parameters = [
+            ("symbol", self.symbol), ("interval", self.interval),
+            ("start_utc", _utc_isoformat(self.start)),
+            ("end_utc", _utc_isoformat(self.end)),
+        ]
+        if self.cache_dir is not None:
+            parameters.extend((
+                ("cache_dir", str(self.cache_dir)),
+                ("refresh_requested", str(self.refresh).lower()),
+            ))
+        return ProviderRequest(
+            "binance_spot", "history", tuple(parameters), "raw_spot_ohlcv",
+        )
+
+
+def _utc_isoformat(value: datetime) -> str:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError("historical request dates must include a timezone")
+    return value.astimezone(timezone.utc).isoformat()

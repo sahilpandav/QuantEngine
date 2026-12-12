@@ -83,6 +83,22 @@ that market data is authentic or complete. It does not include source, symbol,
 timeframe, adjustment policy, strategy settings, or the backtest configuration.
 Those must be recorded separately to reproduce a full research run.
 
+Each provider can describe its **requested source settings** separately from
+the candle fingerprint:
+
+```python
+request = CsvProvider("examples/sample_prices.csv").describe_request()
+print(request.to_dict())
+```
+
+The description includes a source and mode, request parameters, and the known
+price-adjustment policy. A CSV file's adjustment policy is `unknown` unless
+its creator documents it elsewhere. Binance Spot candles are labeled as raw
+Spot OHLCV. These are request details, not proof that a live fetch happened or
+that a historical cache was hit. A relative CSV path also depends on the
+working directory, and a recent-candle request changes with time. Reproducing
+a full backtest still requires its complete configuration and data snapshot.
+
 For a bounded historical range, use timezone-aware start and end dates:
 
 ```python

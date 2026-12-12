@@ -10,7 +10,7 @@ from quantengine.backtest import (BacktestResult, PortfolioSnapshot, Trade,
                                  TradeSummary, backtest_long_flat, summarize_trades)
 from quantengine.performance import drawdown_series, maximum_drawdown
 from quantengine.providers import (BinanceHistoryProvider, BinanceRecentProvider,
-                                   CsvProvider, MarketDataProvider)
+                                   CsvProvider, MarketDataProvider, ProviderRequest)
 from quantengine.dataset import DatasetSummary, summarize_candles
 
 __all__ = [
@@ -42,6 +42,7 @@ __all__ = [
     "CsvProvider",
     "BinanceRecentProvider",
     "BinanceHistoryProvider",
+    "ProviderRequest",
     "DatasetSummary",
     "summarize_candles",
 ]

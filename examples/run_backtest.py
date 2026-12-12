@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import json
 from datetime import date, datetime, time, timezone
 from pathlib import Path
 
@@ -119,6 +120,7 @@ def main() -> None:
         candles = provider.load()
         if not candles:
             raise ValueError("data source returned no completed candles")
+        provider_request = provider.describe_request()
         dataset_summary = summarize_candles(candles)
         closes = [candle.close for candle in candles]
         signals = moving_average_signal(closes, args.short, args.long)
@@ -144,6 +146,7 @@ def main() -> None:
     total_return = result.equity[-1] / args.initial_cash - 1.0
     drawdown = maximum_drawdown(result.equity)
     print(f"Data source: {source}")
+    print(f"Provider request: {json.dumps(provider_request.to_dict(), sort_keys=True)}")
     print(f"Dataset SHA-256: {dataset_summary.content_sha256}")
     print(f"Period: {candles[0].timestamp.isoformat()} to {candles[-1].timestamp.isoformat()}")
     print(f"Strategy: SMA {args.short}/{args.long}; starting cash: {args.initial_cash:.2f}; fee rate: {args.fee_rate:.2%}")
