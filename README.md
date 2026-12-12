@@ -164,6 +164,16 @@ valued at the final close without a forced sale. The model has no slippage,
 spread, dividends, borrowing, or portfolio cash flows. It is a teaching
 simulation, not a live trading system.
 
+Each sell trade also records `realized_pnl`: its sale proceeds after the sell
+fee minus the full cost of the preceding buy, including its buy fee. A buy
+trade has no realized P/L. `result.realized_pnl` totals completed trades;
+`result.unrealized_pnl` compares the final close value of any open position
+with its purchase cost. The latter does not deduct a future selling fee.
+Together they equal final equity minus starting cash, apart from floating
+point rounding.
+`result.snapshots` records the cash, units, and equity after each candle's
+close, aligned with `result.equity`.
+
 ## Drawdown
 
 `drawdown_series` compares each equity value with the highest value seen so
@@ -185,18 +195,60 @@ maximum_drawdown(result.equity)
 Equity must start above zero and remain nonnegative. A zero later value is a
 100% drawdown. An empty series has no maximum drawdown and raises `ValueError`.
 
-## Run the full example
+## Run the full Binance-to-result flow
 
-From the project root, run the included eight-candle sample without network
-access:
+From the project root, fetch recent completed Binance Spot BTCUSDT daily
+candles and run the moving-average strategy:
+
+```powershell
+python -m examples.run_backtest
+```
+
+The command calls Binance's public market-data endpoint directly through
+Python's standard library. No Binance Python package or API key is required.
+It requests up to 200 recent candles by default; the unfinished current
+candle is excluded. To change the market or strategy, use options such as
+`--symbol ETHUSDT --interval 1d --short 5 --long 20 --fee-rate 0.001`.
+Add `--show-candles` to print the actual timestamp, open, high, low, close,
+and volume values used by the backtest. Recent-candle requests are fetched
+each run and are not saved automatically.
+
+To save the complete backtest timeline for inspection in a spreadsheet:
+
+```powershell
+python -m examples.run_backtest --output results/btc-backtest.csv
+```
+
+Each output row contains an OHLCV candle, the signal calculated at that
+candle's close, any trade executed at that candle's open from the preceding
+signal, and the strategy's closing cash, units, and equity. It also contains
+the buy and hold benchmark's closing equity. This is a results file; it does
+not change the Binance data source or place any trade.
+
+For a fixed historical period, specify UTC dates. The end date is excluded:
+
+```powershell
+python -m examples.run_backtest --symbol BTCUSDT --interval 1d --start 2024-01-01 --end 2025-01-01
+```
+
+This downloads the exact range on the first run and saves a CSV snapshot in
+`data/cache`. The same command reuses the snapshot; add `--refresh` to fetch
+it again. The cache makes repeated research runs use identical candles.
+
+For an offline demonstration, use the included eight-candle sample:
 
 ```powershell
 python -m examples.run_backtest examples/sample_prices.csv --short 2 --long 3
 ```
 
-The script loads and validates the CSV, calculates closing-price signals,
-executes them at the following candle's open, and prints trades, final equity,
-total return, and maximum drawdown. The sample is deliberately small and
-illustrative; it is not market data. You can pass any CSV accepted by
-`load_ohlcv_csv`, including a file saved by `cached_binance_history`. Use
-`--initial-cash` and `--fee-rate` to change the simulation inputs.
+The script obtains OHLCV candles, calculates closing-price signals, executes
+them at the following candle's open, and prints trades, final equity,
+profit/loss, total return, and maximum drawdown. It also runs a buy and hold benchmark with
+the same starting cash and fee rate. Both simulations can first buy at the
+second candle's open, so the reported return difference compares them over the
+same period. The benchmark keeps its position through the final close and does
+not pay a selling fee. With fewer than two candles, neither can enter a trade.
+The sample is deliberately small and illustrative; it is not market data.
+The optional CSV path accepts any file supported by `load_ohlcv_csv`,
+including a snapshot saved by `cached_binance_history`. Use `--initial-cash`
+and `--fee-rate` to change the simulation inputs.

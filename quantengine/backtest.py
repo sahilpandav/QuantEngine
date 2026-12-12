@@ -2,7 +2,7 @@
 
 import math
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
@@ -16,6 +16,15 @@ class Trade:
     price: float
     units: float
     fee: float
+    realized_pnl: float | None = None
+
+
+@dataclass(frozen=True)
+class PortfolioSnapshot:
+    timestamp: datetime
+    cash: float
+    units: float
+    equity: float
 
 
 @dataclass(frozen=True)
@@ -24,6 +33,9 @@ class BacktestResult:
     trades: list[Trade]
     cash: float
     units: float
+    realized_pnl: float = 0.0
+    unrealized_pnl: float = 0.0
+    snapshots: list[PortfolioSnapshot] = field(default_factory=list)
 
 
 def backtest_long_flat(
@@ -37,7 +49,9 @@ def backtest_long_flat(
 
     A 1 invests all available cash, a 0 sells all units, and None makes no
     change. Equity is marked at each candle's close. Open units are not sold
-    at the end. Fee rate applies to trade notional; slippage is not modeled.
+    at the end. Realized P/L includes both entry and exit fees. Unrealized
+    P/L values an open position at the last close without a hypothetical exit
+    fee. Fee rate applies to trade notional; slippage is not modeled.
     """
     if not math.isfinite(initial_cash) or initial_cash <= 0:
         raise ValueError("initial_cash must be finite and positive")
@@ -66,12 +80,16 @@ def backtest_long_flat(
 
     cash = float(initial_cash)
     units = 0.0
+    entry_cost = 0.0
+    realized_pnl = 0.0
     equity: list[float] = []
     trades: list[Trade] = []
+    snapshots: list[PortfolioSnapshot] = []
     for index, candle in enumerate(observations):
         if index > 0:
             signal = decisions[index - 1]
             if signal == 1 and units == 0:
+                entry_cost = cash
                 units = cash / (candle.open * (1 + fee_rate))
                 fee = units * candle.open * fee_rate
                 cash = 0.0
@@ -79,8 +97,17 @@ def backtest_long_flat(
             elif signal == 0 and units > 0:
                 fee = units * candle.open * fee_rate
                 cash = units * candle.open - fee
-                trades.append(Trade(candle.timestamp, "sell", candle.open, units, fee))
+                trade_pnl = cash - entry_cost
+                realized_pnl += trade_pnl
+                trades.append(Trade(candle.timestamp, "sell", candle.open, units, fee,
+                                    trade_pnl))
                 units = 0.0
-        equity.append(cash + units * candle.close)
+                entry_cost = 0.0
+        closing_equity = cash + units * candle.close
+        equity.append(closing_equity)
+        snapshots.append(PortfolioSnapshot(candle.timestamp, cash, units,
+                                           closing_equity))
 
-    return BacktestResult(equity, trades, cash, units)
+    unrealized_pnl = units * observations[-1].close - entry_cost if units else 0.0
+    return BacktestResult(equity, trades, cash, units, realized_pnl,
+                          unrealized_pnl, snapshots)

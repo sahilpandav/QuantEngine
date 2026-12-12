@@ -27,6 +27,11 @@ class BacktestTests(unittest.TestCase):
                          [candles[1].timestamp, candles[3].timestamp])
         self.assertEqual(result.units, 0)
         self.assertAlmostEqual(result.cash, 1000 * 160 / 120)
+        self.assertEqual(len(result.snapshots), len(candles))
+        self.assertEqual(result.snapshots[0].cash, 1000)
+        self.assertEqual(result.snapshots[0].units, 0)
+        self.assertAlmostEqual(result.snapshots[1].units, 1000 / 120)
+        self.assertEqual([snapshot.equity for snapshot in result.snapshots], result.equity)
 
     def test_fees_and_open_position_at_end(self) -> None:
         candles = make_candles([100, 100, 100], [100, 100, 100])
@@ -39,12 +44,30 @@ class BacktestTests(unittest.TestCase):
         self.assertEqual(len(result.trades), 2)
         self.assertGreater(result.trades[0].fee, 0)
         self.assertGreater(result.trades[1].fee, 0)
+        self.assertIsNone(result.trades[0].realized_pnl)
+        self.assertAlmostEqual(result.trades[1].realized_pnl, result.cash - 1000)
+        self.assertAlmostEqual(result.realized_pnl, result.cash - 1000)
+        self.assertEqual(result.unrealized_pnl, 0)
         self.assertEqual(result.units, 0)
 
-        holding = backtest_long_flat(candles[:2], [1, 0])
+        holding = backtest_long_flat(candles[:2], [1, 0], fee_rate=0.01)
         self.assertEqual(len(holding.trades), 1)
         self.assertGreater(holding.units, 0)
         self.assertEqual(holding.cash, 0)
+        self.assertEqual(holding.realized_pnl, 0)
+        self.assertAlmostEqual(holding.unrealized_pnl, holding.equity[-1] - 1000)
+
+    def test_realized_and_open_profit_reconcile_with_final_equity(self) -> None:
+        candles = make_candles([100, 100, 120, 80], [100, 100, 120, 90])
+        result = backtest_long_flat(candles, [1, 0, 1, None],
+                                    initial_cash=1000, fee_rate=0.01)
+
+        self.assertEqual([trade.side for trade in result.trades], ["buy", "sell", "buy"])
+        self.assertGreater(result.realized_pnl, 0)
+        self.assertGreater(result.unrealized_pnl, 0)
+        self.assertAlmostEqual(result.trades[1].realized_pnl, result.realized_pnl)
+        self.assertAlmostEqual(result.realized_pnl + result.unrealized_pnl,
+                               result.equity[-1] - 1000)
 
     def test_rejects_invalid_inputs(self) -> None:
         candles = make_candles([100, 110], [105, 115])
@@ -66,3 +89,4 @@ class BacktestTests(unittest.TestCase):
         self.assertEqual(result.trades, [])
         self.assertEqual(result.cash, 500)
         self.assertEqual(result.units, 0)
+        self.assertEqual(result.snapshots, [])
