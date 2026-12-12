@@ -2,8 +2,9 @@
 
 import csv
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
@@ -17,6 +18,44 @@ class Candle:
     low: float
     close: float
     volume: float
+
+
+@dataclass(frozen=True)
+class IntervalGap:
+    """Observed UTC timestamp later than the next expected fixed interval."""
+
+    previous: datetime
+    expected: datetime
+    observed: datetime
+
+
+def find_interval_gaps(candles: Iterable[Candle], interval: timedelta) -> list[IntervalGap]:
+    """Report gaps for a fixed, continuous UTC candle schedule without filling them.
+
+    The caller must know that this interval is appropriate for the market.
+    Exchange closures and variable-length calendar periods require a separate
+    market calendar and are not inferred here.
+    """
+    if not isinstance(interval, timedelta) or interval <= timedelta(0):
+        raise ValueError("interval must be a positive timedelta")
+
+    gaps: list[IntervalGap] = []
+    previous: datetime | None = None
+    for candle in candles:
+        timestamp = candle.timestamp
+        if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+            raise ValueError("candle timestamps must include a timezone")
+        current = timestamp.astimezone(timezone.utc)
+        if previous is not None:
+            if current <= previous:
+                raise ValueError("candle timestamps must be strictly increasing")
+            expected = previous + interval
+            if current < expected:
+                raise ValueError("candle timestamps are closer than the expected interval")
+            if current > expected:
+                gaps.append(IntervalGap(previous, expected, current))
+        previous = current
+    return gaps
 
 
 def load_ohlcv_csv(path: str | Path) -> list[Candle]:

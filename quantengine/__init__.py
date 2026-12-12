@@ -2,7 +2,7 @@
 
 from quantengine.returns import arithmetic_returns, cumulative_returns, log_returns
 from quantengine.statistics import mean, standard_deviation, variance
-from quantengine.data import Candle, load_ohlcv_csv
+from quantengine.data import Candle, IntervalGap, find_interval_gaps, load_ohlcv_csv
 from quantengine.binance import fetch_binance_history, fetch_binance_klines
 from quantengine.cache import cached_binance_history
 from quantengine.indicators import breakout_signal, moving_average_signal, simple_moving_average
@@ -20,6 +20,8 @@ __all__ = [
     "standard_deviation",
     "variance",
     "Candle",
+    "IntervalGap",
+    "find_interval_gaps",
     "load_ohlcv_csv",
     "fetch_binance_klines",
     "fetch_binance_history",

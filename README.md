@@ -163,6 +163,26 @@ This component does not fetch data or account for dividends, splits, fees,
 slippage, or portfolio cash flows. Those policies will be specified as the
 relevant components are introduced.
 
+To inspect missing timestamps when the market should produce candles at a
+**fixed, continuous interval**, supply that interval explicitly:
+
+```python
+from datetime import timedelta
+from quantengine import find_interval_gaps
+
+gaps = find_interval_gaps(candles, timedelta(days=1))
+for gap in gaps:
+    print(gap.expected, gap.observed)
+```
+
+For January 1, 2, and 4 daily candles, this reports January 3 as the next
+expected UTC timestamp and January 4 as the observed one. It does not create
+a January 3 candle. The function also rejects duplicate, out-of-order, or
+too-closely-spaced timestamps. Use it only when a fixed interval is appropriate,
+such as continuous crypto data; weekends, market holidays, and calendar months
+need market-specific calendar rules that are not implemented yet. It cannot
+detect missing candles before the first or after the last observation.
+
 ## Simple moving average
 
 `simple_moving_average` accepts chronological, finite, positive prices and a
