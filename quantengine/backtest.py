@@ -38,6 +38,41 @@ class BacktestResult:
     snapshots: list[PortfolioSnapshot] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class TradeSummary:
+    completed_trades: int
+    wins: int
+    losses: int
+    breakeven: int
+    win_rate: float | None
+    total_fees: float
+    candles_held: int
+    exposure: float | None
+    open_position: bool
+
+
+def summarize_trades(result: BacktestResult) -> TradeSummary:
+    """Summarize completed positions, paid fees, and close-to-close exposure.
+
+    Win rate excludes breakeven trades. Exposure counts candle closes with an
+    open position; it is None when the backtest has no candles.
+    """
+    completed = [trade for trade in result.trades if trade.side == "sell"]
+    wins = sum(trade.realized_pnl > 0 for trade in completed)
+    losses = sum(trade.realized_pnl < 0 for trade in completed)
+    breakeven = len(completed) - wins - losses
+    decided = wins + losses
+    candles_held = sum(snapshot.units > 0 for snapshot in result.snapshots)
+    return TradeSummary(
+        completed_trades=len(completed), wins=wins, losses=losses,
+        breakeven=breakeven, win_rate=wins / decided if decided else None,
+        total_fees=sum(trade.fee for trade in result.trades),
+        candles_held=candles_held,
+        exposure=candles_held / len(result.snapshots) if result.snapshots else None,
+        open_position=result.units > 0,
+    )
+
+
 def backtest_long_flat(
     candles: Iterable[Candle],
     signals: Iterable[int | None],

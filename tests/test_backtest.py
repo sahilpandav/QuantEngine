@@ -2,7 +2,7 @@ import math
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from quantengine import Candle, backtest_long_flat
+from quantengine import Candle, backtest_long_flat, summarize_trades
 
 
 def make_candles(opens: list[float], closes: list[float]) -> list[Candle]:
@@ -90,3 +90,33 @@ class BacktestTests(unittest.TestCase):
         self.assertEqual(result.cash, 500)
         self.assertEqual(result.units, 0)
         self.assertEqual(result.snapshots, [])
+
+    def test_trade_summary_counts_outcomes_fees_and_exposure(self) -> None:
+        prices = [100, 100, 120, 100, 90, 100, 100, 100, 100]
+        candles = make_candles(prices, prices)
+        result = backtest_long_flat(candles, [1, 0, 1, 0, 1, 0, 1, 1, None])
+        summary = summarize_trades(result)
+
+        self.assertEqual(summary.completed_trades, 3)
+        self.assertEqual((summary.wins, summary.losses, summary.breakeven), (1, 1, 1))
+        self.assertEqual(summary.win_rate, 0.5)
+        self.assertAlmostEqual(summary.total_fees,
+                               sum(trade.fee for trade in result.trades))
+        self.assertEqual(summary.candles_held, 5)
+        self.assertAlmostEqual(summary.exposure, 5 / 9)
+        self.assertTrue(summary.open_position)
+
+    def test_trade_summary_handles_no_completed_trades(self) -> None:
+        empty = summarize_trades(backtest_long_flat([], []))
+        self.assertEqual(empty.completed_trades, 0)
+        self.assertIsNone(empty.win_rate)
+        self.assertIsNone(empty.exposure)
+
+        holding = summarize_trades(backtest_long_flat(
+            make_candles([100, 100], [100, 100]), [1, None], fee_rate=0.01,
+        ))
+        self.assertEqual(holding.completed_trades, 0)
+        self.assertEqual(holding.candles_held, 1)
+        self.assertEqual(holding.exposure, 0.5)
+        self.assertGreater(holding.total_fees, 0)
+        self.assertTrue(holding.open_position)

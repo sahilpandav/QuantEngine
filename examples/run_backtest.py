@@ -14,6 +14,7 @@ from quantengine import (
     load_ohlcv_csv,
     maximum_drawdown,
     moving_average_signal,
+    summarize_trades,
 )
 
 
@@ -142,6 +143,16 @@ def main() -> None:
     print(f"Total return: {total_return:.2%}")
     print(f"Maximum drawdown: {max(0.0, drawdown):.2%}")
     print(f"Final cash: {result.cash:.2f}; units: {result.units:.6f}")
+    summary = summarize_trades(result)
+    win_rate = f"{summary.win_rate:.2%}" if summary.win_rate is not None else "n/a"
+    exposure = f"{summary.exposure:.2%}" if summary.exposure is not None else "n/a"
+    print("Trade performance:")
+    print(f"  Completed trades: {summary.completed_trades}; wins: {summary.wins}; "
+          f"losses: {summary.losses}; breakeven: {summary.breakeven}")
+    print(f"  Win rate (excluding breakeven): {win_rate}")
+    print(f"  Fees paid: {summary.total_fees:.2f}")
+    print(f"  Held at close: {summary.candles_held}/{len(candles)} candles ({exposure}); "
+          f"open position: {'yes' if summary.open_position else 'no'}")
     benchmark_return = buy_and_hold.equity[-1] / args.initial_cash - 1.0
     print("Buy and hold benchmark (buy at second candle's open):")
     print(f"  Final equity: {buy_and_hold.equity[-1]:.2f}")

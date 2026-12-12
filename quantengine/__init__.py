@@ -6,7 +6,8 @@ from quantengine.data import Candle, load_ohlcv_csv
 from quantengine.binance import fetch_binance_history, fetch_binance_klines
 from quantengine.cache import cached_binance_history
 from quantengine.indicators import moving_average_signal, simple_moving_average
-from quantengine.backtest import BacktestResult, PortfolioSnapshot, Trade, backtest_long_flat
+from quantengine.backtest import (BacktestResult, PortfolioSnapshot, Trade,
+                                 TradeSummary, backtest_long_flat, summarize_trades)
 from quantengine.performance import drawdown_series, maximum_drawdown
 
 __all__ = [
@@ -26,7 +27,9 @@ __all__ = [
     "Trade",
     "PortfolioSnapshot",
     "BacktestResult",
+    "TradeSummary",
     "backtest_long_flat",
+    "summarize_trades",
     "drawdown_series",
     "maximum_drawdown",
 ]

@@ -252,3 +252,10 @@ The sample is deliberately small and illustrative; it is not market data.
 The optional CSV path accepts any file supported by `load_ohlcv_csv`,
 including a snapshot saved by `cached_binance_history`. Use `--initial-cash`
 and `--fee-rate` to change the simulation inputs.
+
+The trade performance section counts each buy followed by a sell as one
+completed trade. Wins and losses use realized P/L after both fees; trades with
+exactly zero P/L are breakeven and excluded from the win rate. If there are no
+wins or losses, win rate is shown as `n/a`. Fees paid includes any open
+position's entry fee. Exposure is the fraction of candle closes at which the
+strategy held units, so it counts candles rather than elapsed clock time.
