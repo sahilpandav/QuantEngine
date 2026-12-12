@@ -5,6 +5,29 @@ prototype includes validated market data, independent calculations, and a
 single-asset long/flat backtest. The Python engine can be installed and
 imported without starting an API or frontend.
 
+## Architecture and development status
+
+The importable `quantengine` package contains market-data loading, calculations,
+signals, a small backtest, and performance measures. `examples/run_backtest.py`
+connects them for a command-line research run:
+
+```text
+Binance or CSV candles → validated data → close-time signals
+    → next-candle-open simulation → equity and trade analysis → CLI/CSV report
+```
+
+The backtest currently supports one long-or-flat asset with percentage fees.
+It is a Python-loop teaching prototype, not the planned vectorized or
+event-driven engine. There is no FastAPI backend or React frontend yet. The
+Python engine is independent of both future application layers.
+
+Phase 1, architecture and environment setup, is complete in the current
+workspace. The package configuration, install smoke check, unit tests, initial
+lint check, and architecture review are in place. The next planned phase
+expands the market-data engine with a shared provider interface and additional
+data capabilities. Later phases will add vectorized and event-driven
+backtesting before the web application.
+
 The first live provider is Binance Spot public market data:
 
 ```python
