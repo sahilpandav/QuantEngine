@@ -21,6 +21,25 @@ The portfolio runner combines multiple assets with shared cash, configurable
 risk limits, execution costs and performance reporting. The Python package
 runs independently of any web application.
 
+## Research workspace
+
+Start the local API below. In a second terminal, use Node 24 and npm from the
+repository root to open the React workspace.
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Visit [the local workspace](http://127.0.0.1:5173). Vite proxies `/api` to
+port 8000. TanStack Query caches server records. Tailwind utilities and shared
+CSS tokens control spacing, color and layout. The strategy library, market
+data catalog and history use the current API session. Run `npm test` for
+Vitest and React Testing Library checks and `npm run build` for type checking
+and the production bundle. The bundle requires its own API reverse proxy when
+served outside Vite.
+
 ## Local research API
 
 From the repository root, with a Python 3.12+ virtual environment, run
