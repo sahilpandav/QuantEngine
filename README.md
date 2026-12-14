@@ -17,8 +17,9 @@ Binance or CSV candles → validated data → close-time signals
 ```
 
 The backtest currently supports one long-or-flat asset with percentage fees.
-It is a Python-loop teaching prototype, not the planned vectorized or
-event-driven engine. There is no FastAPI backend or React frontend yet. The
+Phase 5 adds a NumPy/Pandas vectorized implementation alongside the Python-loop
+reference. Both use completed close signals at the next open. There is no
+event-driven engine, FastAPI backend, or React frontend yet. The
 Python engine is independent of both future application layers.
 
 Phase 1, architecture and environment setup, is complete in the current
@@ -26,7 +27,7 @@ workspace. Phase 2, the market-data engine, now has CSV, Binance Spot, and
 Yahoo daily providers; Parquet snapshots, request/content descriptions,
 conservative resampling, and exchange-session coverage checks. Its documented
 provider and corporate-action limits remain important. Later phases
-will add vectorized and event-driven backtesting before the web application.
+will add event-driven backtesting before the web application.
 
 Phase 3's financial mathematics layer now includes compounding, median,
 covariance/correlation, rolling and exponentially weighted calculations,
@@ -34,6 +35,37 @@ explicit-frequency annualization and historical volatility, discrete expected
 value, a normal probability model, and simple linear regression. These are
 independent Python functions. Phase 4 adds the initial indicator set with
 explicit warm-up and timing conventions.
+
+## Phase 5: vectorized backtest
+
+`backtest_long_flat_vectorized(candles, signals, fee_rate=0.001)` returns
+input-aligned arrays of close positions, trade turnover, gross and net returns,
+fee factors, and gross and net equity. A signal of `1` requests long, `0`
+requests flat, and `None` keeps the prior target. The signal is shifted one
+bar before a position change, so the first possible fill is the second open.
+
+```python
+from quantengine import backtest_long_flat_vectorized, moving_average_signal
+
+signals = moving_average_signal([c.close for c in candles], 5, 20)
+result = backtest_long_flat_vectorized(candles, signals, fee_rate=0.001)
+print(result.equity[-1])
+```
+
+For each bar after the first, the gross equity factor is the prior-close to
+current-open move when previously long, times the current-open to close move
+when newly long. A buy multiplies equity by `1/(1+fee_rate)`; a sale by
+`1-fee_rate`. The first close starts at initial cash. Fractional units and
+all-in trading match the existing loop; no forced final sale is assumed.
+The calculation uses NumPy arrays and a Pandas shift/forward-fill for position
+alignment. `None` before the first signal stays flat. `gross_equity` is a
+counterfactual curve with the *same positions* and zero fees.
+
+Run `python examples/benchmark_vectorized.py --bars 20000 --repeats 5` for a
+repeatable synthetic input and local timing comparison. Performance depends on
+machine, data size, and library versions. The model remains single-asset,
+long-only, unleveraged, and candle-level; it does not model intrabar execution,
+slippage, spread, volume, dividends, or corporate-action accounting.
 
 The first live provider is Binance Spot public market data:
 

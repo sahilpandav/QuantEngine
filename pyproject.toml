@@ -9,6 +9,8 @@ description = "An incremental quantitative research and backtesting engine"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "numpy>=2.2,<3",
+    "pandas>=2.2,<4",
     "yfinance>=1.8,<2",
     "pyarrow>=26,<27",
     "exchange-calendars>=4.13.4,<5",

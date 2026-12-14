@@ -24,6 +24,8 @@ from quantengine.indicators import (BollingerBands, DonchianChannels, MACD,
                                     rolling_z_score, simple_moving_average)
 from quantengine.backtest import (BacktestResult, PortfolioSnapshot, Trade,
                                  TradeSummary, backtest_long_flat, summarize_trades)
+from quantengine.vectorized_backtest import (VectorizedBacktestResult,
+                                             backtest_long_flat_vectorized)
 from quantengine.performance import drawdown_series, maximum_drawdown
 from quantengine.providers import (BinanceHistoryProvider, BinanceRecentProvider,
                                    CsvProvider, MarketDataProvider, ParquetProvider,
@@ -87,6 +89,8 @@ __all__ = [
     "BacktestResult",
     "TradeSummary",
     "backtest_long_flat",
+    "VectorizedBacktestResult",
+    "backtest_long_flat_vectorized",
     "summarize_trades",
     "drawdown_series",
     "maximum_drawdown",
