@@ -52,3 +52,19 @@ def cumulative_returns(returns: Iterable[float]) -> list[float]:
         growth *= 1.0 + period_return
         result.append(growth - 1.0)
     return result
+
+
+def compound_value(initial_value: float, returns: Iterable[float]) -> float:
+    """Apply chronological simple returns to nonnegative invested wealth.
+
+    Period returns below -100% require a different leverage/accounting model.
+    Cash flows, fees, and distributions must already be reflected in returns.
+    """
+    if not math.isfinite(initial_value) or initial_value < 0:
+        raise ValueError("initial_value must be finite and nonnegative")
+    value = initial_value
+    for period_return in returns:
+        if not math.isfinite(period_return) or period_return < -1:
+            raise ValueError("returns must be finite and at least -1")
+        value *= 1 + period_return
+    return value

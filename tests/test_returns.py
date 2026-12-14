@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from quantengine import arithmetic_returns, cumulative_returns, log_returns
+from quantengine import arithmetic_returns, compound_value, cumulative_returns, log_returns
 
 
 class ArithmeticReturnsTests(unittest.TestCase):
@@ -42,6 +42,14 @@ class CumulativeReturnsTests(unittest.TestCase):
         for value in (float("nan"), float("inf"), -float("inf")):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 cumulative_returns([0.1, value])
+
+    def test_compound_value_and_total_loss(self) -> None:
+        self.assertAlmostEqual(compound_value(100, [0.10, 0.10]), 121)
+        self.assertEqual(compound_value(100, [-1, 0.5]), 0)
+        self.assertEqual(compound_value(100, []), 100)
+        for start, returns in ((-1, []), (100, [-1.01]), (math.nan, [])):
+            with self.subTest(start=start, returns=returns), self.assertRaises(ValueError):
+                compound_value(start, returns)
 
 
 class LogReturnsTests(unittest.TestCase):

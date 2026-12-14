@@ -28,6 +28,12 @@ conservative resampling, and exchange-session coverage checks. Its documented
 provider and corporate-action limits remain important. Later phases
 will add vectorized and event-driven backtesting before the web application.
 
+Phase 3's financial mathematics layer now includes compounding, median,
+covariance/correlation, rolling and exponentially weighted calculations,
+explicit-frequency annualization and historical volatility, discrete expected
+value, a normal probability model, and simple linear regression. These are
+independent Python functions; Phase 4's indicator engine is next.
+
 The first live provider is Binance Spot public market data:
 
 ```python
@@ -222,8 +228,9 @@ python -m venv .venv
 
 The editable install makes `quantengine` importable from outside the project
 directory while reflecting local source edits. `pyproject.toml` declares
-Setuptools as a build dependency; the engine has no third-party runtime
-dependencies yet. The smoke script verifies the installed package metadata and
+Setuptools as a build dependency and the Phase 2 market-data libraries as
+runtime dependencies. The Phase 3 math modules use the Python standard library.
+The smoke script verifies the installed package metadata and
 a hand-calculated 5% return. It does not replace the financial correctness
 tests or prove that the full planned platform is complete.
 The optional `dev` install adds Ruff for source checks; it is not needed to
@@ -250,6 +257,30 @@ variance and standard deviation, `ddof=1` uses the sample denominator `n-1`
 and is the default; `ddof=0` uses the population denominator `n`. Sample
 variance requires at least two observations. None of these functions annualize
 results or infer an asset's trading calendar.
+
+## Phase 3: financial mathematics
+
+The math functions operate on finite numerical observations. Return inputs are
+decimal fractions, so `0.02` means 2%. Paired lists must be aligned by the
+caller; equal lengths alone do not establish matching dates. Annualized
+functions require an explicit number of equally spaced periods per year:
+
+```python
+from quantengine import (
+    annualized_geometric_return, correlation, rolling_z_scores,
+)
+
+annualized_geometric_return([0.10, 0.10], periods_per_year=2)  # 0.21
+correlation([0.01, 0.02, 0.03], [0.02, 0.04, 0.06])  # 1.0
+rolling_z_scores([1, 2, 3], window=3)  # [None, None, about 1.225]
+```
+
+The complete formulas, hand calculations, edge cases, and limitations are in
+`LEARNING_LOG.md` in this local workspace. That file is intentionally ignored
+by Git. Rolling functions use only current and past values, and return `None`
+during warm-up. A whole-series Z-score should not be used to generate
+historical signals because it would include future observations. Normal-model
+probabilities do not imply that market returns are normally distributed.
 
 ## CSV market data
 

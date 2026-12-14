@@ -1,7 +1,16 @@
 """Core quantitative research calculations."""
 
-from quantengine.returns import arithmetic_returns, cumulative_returns, log_returns
-from quantengine.statistics import mean, standard_deviation, variance
+from quantengine.returns import arithmetic_returns, compound_value, cumulative_returns, log_returns
+from quantengine.statistics import (correlation, covariance, mean, median,
+                                    standard_deviation, variance)
+from quantengine.time_series import (exponentially_weighted_mean,
+                                     exponentially_weighted_variance, rolling_mean,
+                                     rolling_standard_deviation, rolling_z_scores,
+                                     z_scores)
+from quantengine.annualization import (annualized_arithmetic_return,
+                                       annualized_geometric_return, annualized_volatility)
+from quantengine.probability import expected_value, normal_cdf, normal_pdf
+from quantengine.regression import LinearRegressionResult, linear_regression
 from quantengine.data import Candle, IntervalGap, find_interval_gaps, load_ohlcv_csv
 from quantengine.binance import fetch_binance_history, fetch_binance_klines
 from quantengine.cache import cached_binance_history
@@ -21,11 +30,29 @@ from quantengine.calendar_quality import SessionCoverage, inspect_daily_sessions
 
 __all__ = [
     "arithmetic_returns",
+    "compound_value",
     "cumulative_returns",
     "log_returns",
+    "correlation",
+    "covariance",
     "mean",
+    "median",
     "standard_deviation",
     "variance",
+    "rolling_mean",
+    "rolling_standard_deviation",
+    "rolling_z_scores",
+    "z_scores",
+    "exponentially_weighted_mean",
+    "exponentially_weighted_variance",
+    "annualized_arithmetic_return",
+    "annualized_geometric_return",
+    "annualized_volatility",
+    "expected_value",
+    "normal_pdf",
+    "normal_cdf",
+    "LinearRegressionResult",
+    "linear_regression",
     "Candle",
     "IntervalGap",
     "find_interval_gaps",
