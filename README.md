@@ -78,6 +78,17 @@ only one completed candle at a time, so its handler cannot inspect a later bar
 through this interface. The Phase 6 runner is a single-asset, long/flat teaching
 model; the following phases expand strategy, order, and portfolio boundaries.
 
+## Phase 7: strategy registry
+
+`list_strategies()` returns names, descriptions, required indicators, and typed
+parameter definitions with defaults and bounds. `create_strategy(name, **params)`
+validates inputs and creates a strategy for the event runner. Built-ins are buy
+and hold, moving average crossover, trend following, mean reversion, momentum,
+price breakout, and volatility breakout. Each uses only the completed candle
+and prior stored candles. A Python user can subclass `RegisteredStrategy` and
+register a trusted class. The registry is a discovery interface; it does not
+run submitted source code.
+
 The first live provider is Binance Spot public market data:
 
 ```python

@@ -29,6 +29,12 @@ from quantengine.vectorized_backtest import (VectorizedBacktestResult,
 from quantengine.event_backtest import (EventBacktestResult, HistoricalDataHandler,
                                        StrategyHandler, run_event_backtest)
 from quantengine.events import FillEvent, MarketEvent, OrderEvent, SignalEvent
+from quantengine.strategies import (BuyAndHold, MeanReversion, Momentum,
+                                    MovingAverageCrossover, ParameterSpec,
+                                    PriceBreakout, RegisteredStrategy,
+                                    StrategyMetadata, TrendFollowing,
+                                    VolatilityBreakout, create_strategy,
+                                    list_strategies, register_strategy)
 from quantengine.performance import drawdown_series, maximum_drawdown
 from quantengine.providers import (BinanceHistoryProvider, BinanceRecentProvider,
                                    CsvProvider, MarketDataProvider, ParquetProvider,
@@ -97,6 +103,10 @@ __all__ = [
     "MarketEvent", "SignalEvent", "OrderEvent", "FillEvent",
     "HistoricalDataHandler", "StrategyHandler", "EventBacktestResult",
     "run_event_backtest",
+    "ParameterSpec", "StrategyMetadata", "RegisteredStrategy",
+    "BuyAndHold", "MovingAverageCrossover", "TrendFollowing",
+    "MeanReversion", "Momentum", "PriceBreakout", "VolatilityBreakout",
+    "register_strategy", "list_strategies", "create_strategy",
     "summarize_trades",
     "drawdown_series",
     "maximum_drawdown",
