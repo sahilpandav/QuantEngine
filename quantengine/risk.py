@@ -97,9 +97,10 @@ class RiskManager:
 
     def exit_reason(self, entry_price: float, close: float) -> str | None:
         stop, target = self.config.stop_loss, self.config.take_profit
-        if stop is not None and close <= entry_price * (1 - stop):
+        change = (close - entry_price) / entry_price
+        if stop is not None and (change <= -stop or math.isclose(change, -stop, rel_tol=1e-12)):
             return "stop_loss"
-        if target is not None and close >= entry_price * (1 + target):
+        if target is not None and (change >= target or math.isclose(change, target, rel_tol=1e-12)):
             return "take_profit"
         return None
 

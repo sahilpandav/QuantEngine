@@ -113,6 +113,9 @@ def run_portfolio_backtest(
             if fill is not None:
                 portfolio.apply_fill(fill)
                 fills.append(fill)
+                # A prior fill's commission and slippage can halt later buys at this open.
+                opening_equity -= fill.fee + fill.quantity * abs(fill.price - fill.base_price)
+                halt = controls.observe(timestamp, opening_equity, close=False)
                 if symbol not in portfolio.positions:
                     forced_exits.discard(symbol)
             if order.status in ("filled", "rejected", "cancelled", "expired"):

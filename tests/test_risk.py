@@ -68,12 +68,21 @@ class RiskTests(unittest.TestCase):
 
     def test_protection_survives_partial_sale_and_reversal(self):
         for rule, close, reason in [(RiskConfig(stop_loss=0.1), 90, "stop_loss"),
-                                    (RiskConfig(take_profit=0.2), 120, "take_profit")]:
+                                    (RiskConfig(take_profit=0.1), 110, "take_profit")]:
             run = simulate(rule, 100, (100, close, 20), 80, 105)
             self.assertEqual(run.risk_decisions[0].reason, reason)
             self.assertEqual([(f.side, f.quantity, f.price) for f in run.fills],
                              [("buy", 100, 100), ("sell", 20, 80), ("sell", 80, 105)])
             self.assertEqual(run.portfolio.cash, 10_000)
+
+    def test_costs_can_halt_another_buy_at_the_same_open(self):
+        run = run_portfolio_backtest(
+            {s: bars(100, 100) for s in "AB"}, {s: BuyAndHold() for s in "AB"},
+            risk=RiskConfig(daily_loss_limit=0.01),
+            execution=ExecutionConfig(fixed_commission=10),
+        )
+        self.assertEqual([f.symbol for f in run.fills], ["A"])
+        self.assertEqual(run.orders[1].rejection_reason, "daily_loss_limit")
 
     def test_daily_freeze_resets_but_drawdown_survives_midnight(self):
         for rule, count in [(RiskConfig(daily_loss_limit=0.05), 2),
