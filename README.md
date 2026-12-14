@@ -89,6 +89,22 @@ and prior stored candles. A Python user can subclass `RegisteredStrategy` and
 register a trusted class. The registry is a discovery interface; it does not
 run submitted source code.
 
+## Phase 8: orders and simulated execution
+
+`OrderManager` tracks created, submitted, accepted, partially filled, filled,
+cancelled, rejected, and expired states. `ExecutionSimulator` supports market,
+limit, stop, sell stop-loss, and sell take-profit orders. `ExecutionConfig`
+sets percentage/fixed commissions, percentage/fixed adverse slippage, an
+assumed spread, bar delay, and maximum candle-volume participation. A signal
+submitted after close is eligible no earlier than the next bar.
+
+Market orders use the next eligible open. A limit or stop crossed by an open
+gap uses that open; otherwise a high/low touch uses the specified threshold.
+Adverse slippage cannot violate a limit price. Partial fills use an explicit
+fraction of reported candle volume, which is only a simulation cap: OHLCV does
+not reveal the intrabar sequence, available order-book liquidity, or queue
+position. Conflicting conditional orders need an explicit policy before use.
+
 The first live provider is Binance Spot public market data:
 
 ```python
