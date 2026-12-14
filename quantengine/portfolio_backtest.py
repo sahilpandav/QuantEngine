@@ -1,7 +1,7 @@
 """Chronological multi-asset integration of strategies, orders, and portfolio."""
 
 import math
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -30,6 +30,7 @@ def run_portfolio_backtest(
     allocation_fraction: float | None = None,
     execution: ExecutionConfig | None = None,
     risk: RiskConfig | None = None,
+    on_progress: Callable[[int, int], None] | None = None,
 ) -> PortfolioBacktestResult:
     """Run one long/flat strategy per asset with shared cash.
 
@@ -37,6 +38,7 @@ def run_portfolio_backtest(
     fixed at signal time using a fraction of current cash and that close;
     a later gap may reject it. Sells precede buys, then symbols sort by name.
     Open-time participation uses the *previous completed* bar's volume.
+    An optional observer receives completed and total timestamp counts.
     """
     if not data or set(data) != set(strategies):
         raise ValueError("data and strategies must contain the same nonempty symbols")
@@ -68,7 +70,7 @@ def run_portfolio_backtest(
         for index, candle in enumerate(observations):
             at_time.setdefault(candle.timestamp, {})[symbol] = (index, candle)
 
-    for timestamp in sorted(at_time):
+    for completed, timestamp in enumerate(sorted(at_time), start=1):
         current = at_time[timestamp]
         opening_marks = portfolio.marks | {s: c.open for s, (_, c) in current.items()}
         opening_equity = portfolio.cash + math.fsum(
@@ -170,6 +172,9 @@ def run_portfolio_backtest(
                 order = manager.create(symbol, "sell", held)
                 manager.submit(order.id, index, config.delay_bars)
                 pending[symbol] = order.id
+
+        if on_progress is not None:
+            on_progress(completed, len(at_time))
 
     for order_id in pending.values():
         manager.expire(order_id)  # No later bar exists in this bounded run.

@@ -12,6 +12,7 @@ from quantengine.benchmarks import Benchmark
 from quantengine.performance import drawdown_series
 from quantengine.portfolio_backtest import PortfolioBacktestResult
 from quantengine.regression import linear_regression
+from quantengine.returns import cumulative_returns
 from quantengine.trade_metrics import TradeMetrics, trade_metrics
 
 
@@ -61,6 +62,14 @@ class PerformanceReport:
     def to_json(self) -> str:
         """Preserve undefined values as JSON null and reject nonfinite numbers."""
         return json.dumps(asdict(self), allow_nan=False, indent=2)
+
+
+def benchmark_curve(initial_cash: float, report: PerformanceReport) -> list[float] | None:
+    """Rebase aligned benchmark returns onto the portfolio's first mark."""
+    if report.benchmark_returns is None:
+        return None
+    changes = cumulative_returns(report.benchmark_returns.values())
+    return [initial_cash, *(initial_cash * (1 + change) for change in changes)]
 
 
 def _calendar_returns(stamps: list[datetime], equity: list[float], fmt: str) -> dict[str, float]:

@@ -21,6 +21,56 @@ The portfolio runner combines multiple assets with shared cash, configurable
 risk limits, execution costs and performance reporting. The Python package
 runs independently of any web application.
 
+## Local research API
+
+From the repository root, with a Python 3.12+ virtual environment, run
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --editable ".[api,dev]"
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [interactive API docs](http://127.0.0.1:8000/docs). Under `/api/v1`, list
+`/data/datasets` and `/strategies`. POST to `/backtests` with a dataset ID
+from the list. The bundled DEMO series is fictional.
+
+```json
+{
+  "datasets": ["REPLACE_WITH_DATASET_ID"],
+  "strategy": "moving_average_crossover",
+  "parameters": {"short_window": 2, "long_window": 3},
+  "execution": {"commission_rate": 0.001},
+  "risk": {"sizing": "risk", "risk_per_trade": 0.01, "stop_loss": 0.1},
+  "benchmark": "buy_and_hold",
+  "periods_per_year": 365
+}
+```
+
+HTTP 202 means accepted. Poll `/backtests/{id}/status`, then fetch
+`/backtests/{id}/report` on completion. POST to `/backtests/{id}/cancel`
+to stop. Progress counts processed timestamps, followed by analysis. Reports
+include the resolved configuration, package version, strategy source hash,
+dataset fingerprints, selected candles, fills, orders, decisions and metrics.
+Preserve the code revision and original datasets for replay. The engine is deterministic.
+
+POST UTF-8 candle bytes as `text/csv` to `/data/upload?symbol=ABC&interval=1d`
+or use `/data/download` for Yahoo daily or Binance spot history. Both date
+selectors include the end date. Backtest filters use UTC dates. CSV interval checks
+assume a continuous market, so closures may appear as gaps. Yahoo session coverage
+is unchecked here. Choose a suitable annualization frequency and consistent quote
+currency and adjustments. Currency is a label, without FX conversion. Rates are
+decimal fractions (0.001 means 0.1%). Buy-and-hold uses the first asset with
+the same cash and execution settings and requires matching timestamps.
+
+Use **one local worker for one trusted user**. All datasets and runs share
+process memory and disappear on restart. Keep the API on loopback. The checkout
+supplies the sample CSV. Defaults allow 1 MiB per request, 20 datasets, 5,000
+bars per dataset and per run, eight assets, four active or queued jobs, and 20
+recent runs. Old completed jobs expire first. A single background worker checks
+cancellation and a 30-second deadline between timestamps and analysis stages.
+This is a cooperative limit. Provider calls have separate network behavior.
+Set process environment variables from [.env.example](.env.example) to tune limits.
+
 ## Portfolio risk and performance reports
 
 Run the offline example from the repository root after installing the package.
@@ -305,7 +355,7 @@ From the project root in PowerShell, create and use the virtual environment:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --editable ".[dev]"
+.\.venv\Scripts\python.exe -m pip install --editable ".[api,dev]"
 .\.venv\Scripts\python.exe scripts\smoke_package.py
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\ruff.exe check quantengine examples scripts tests

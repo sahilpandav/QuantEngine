@@ -17,10 +17,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["ruff==0.17.7"]
+dev = ["ruff==0.17.7", "httpx>=0.28,<1"]
+api = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "pydantic>=2.10,<3"]
 
 [tool.setuptools]
-packages = ["quantengine"]
+packages = ["quantengine", "backend"]
 
 [tool.ruff]
 target-version = "py312"
