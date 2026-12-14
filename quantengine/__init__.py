@@ -43,6 +43,7 @@ from quantengine.portfolio import (ClosedPosition, Portfolio,
 from quantengine.portfolio_backtest import (PortfolioBacktestResult,
                                             run_portfolio_backtest)
 from quantengine.performance import drawdown_series, maximum_drawdown
+from quantengine.risk import RiskConfig, RiskDecision, RiskManager
 from quantengine.providers import (BinanceHistoryProvider, BinanceRecentProvider,
                                    CsvProvider, MarketDataProvider, ParquetProvider,
                                    ProviderRequest, YahooDailyProvider)
@@ -118,6 +119,7 @@ __all__ = [
     "ExecutionSimulator",
     "Position", "ClosedPosition", "Portfolio", "MultiAssetSnapshot",
     "PortfolioBacktestResult", "run_portfolio_backtest",
+    "RiskConfig", "RiskDecision", "RiskManager",
     "summarize_trades",
     "drawdown_series",
     "maximum_drawdown",

@@ -43,6 +43,10 @@ class ExecutionConfig:
     delay_bars: int = 0
     max_participation: float = 1.0
 
+    def buy_price(self, base: float) -> float:
+        """Use the same adverse price in budget checks and execution."""
+        return base * (1 + self.slippage_rate + self.spread_rate / 2) + self.fixed_slippage
+
     def __post_init__(self) -> None:
         for name in ("commission_rate", "fixed_commission", "slippage_rate",
                      "fixed_slippage", "spread_rate"):
@@ -186,7 +190,7 @@ class ExecutionSimulator:
         if quantity <= 0:
             return None
         adverse = self.config.slippage_rate + self.config.spread_rate / 2
-        price = (base * (1 + adverse) + self.config.fixed_slippage
+        price = (self.config.buy_price(base)
                  if order.side == "buy" else
                  base * (1 - adverse) - self.config.fixed_slippage)
         if order.kind in ("limit", "take_profit") and (
