@@ -37,6 +37,11 @@ from quantengine.strategies import (BuyAndHold, MeanReversion, Momentum,
                                     list_strategies, register_strategy)
 from quantengine.orders import (ExecutionConfig, ExecutionFill,
                                 ExecutionSimulator, Order, OrderManager)
+from quantengine.portfolio import (ClosedPosition, Portfolio,
+                                   PortfolioSnapshot as MultiAssetSnapshot,
+                                   Position)
+from quantengine.portfolio_backtest import (PortfolioBacktestResult,
+                                            run_portfolio_backtest)
 from quantengine.performance import drawdown_series, maximum_drawdown
 from quantengine.providers import (BinanceHistoryProvider, BinanceRecentProvider,
                                    CsvProvider, MarketDataProvider, ParquetProvider,
@@ -111,6 +116,8 @@ __all__ = [
     "register_strategy", "list_strategies", "create_strategy",
     "Order", "OrderManager", "ExecutionConfig", "ExecutionFill",
     "ExecutionSimulator",
+    "Position", "ClosedPosition", "Portfolio", "MultiAssetSnapshot",
+    "PortfolioBacktestResult", "run_portfolio_backtest",
     "summarize_trades",
     "drawdown_series",
     "maximum_drawdown",

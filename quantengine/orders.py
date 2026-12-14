@@ -204,6 +204,9 @@ class ExecutionSimulator:
         if order.side == "sell" and quantity > held_units + 1e-10:
             manager.reject(order_id, "insufficient units")
             return None
+        if order.side == "sell" and fee > quantity * price:
+            manager.reject(order_id, "fees exceed sale proceeds")
+            return None
         fill = ExecutionFill(order.id, order.symbol, candle.timestamp, order.side,
                              quantity, base, price, fee)
         manager.record_fill(fill)

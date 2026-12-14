@@ -1,8 +1,8 @@
 # QuantEngine
 
 An incremental, learning focused quantitative research platform. The current
-prototype includes validated market data, independent calculations, and a
-single-asset long/flat backtest. The Python engine can be installed and
+prototype includes validated market data, independent calculations, and
+single-asset and multi-asset long/flat backtests. The Python engine can be installed and
 imported without starting an API or frontend.
 
 ## Architecture and development status
@@ -104,6 +104,25 @@ Adverse slippage cannot violate a limit price. Partial fills use an explicit
 fraction of reported candle volume, which is only a simulation cap: OHLCV does
 not reveal the intrabar sequence, available order-book liquidity, or queue
 position. Conflicting conditional orders need an explicit policy before use.
+
+## Phase 9: multi-asset portfolio
+
+`Portfolio` records shared cash, each asset's units, average entry price,
+fee-inclusive cost basis, realized P&L, total fees, and closed-position records.
+`mark_to_market()` returns a dated snapshot with cash, market value, equity,
+unrealized P&L, exposure, allocations, and assets carried on stale marks.
+The invariant is `equity = cash + sum(units × last known close)`; realized plus
+unrealized P&L reconciles to equity minus initial cash.
+
+`run_portfolio_backtest(data, strategies)` joins per-asset completed candles
+chronologically, processes eligible market orders at opens, calls each strategy
+at its completed close, and records one portfolio snapshot per timestamp. It
+uses the prior completed bar's volume for an open-time participation estimate.
+New buys use a fraction of cash based on the signal close; a price gap or a
+competing order may cause rejection. Sells are processed before buys, then by
+symbol. Remaining orders expire at the end of the bounded run. Conditional
+orders from Phase 8 are available through the order API; this portfolio runner
+currently submits market orders only.
 
 The first live provider is Binance Spot public market data:
 
