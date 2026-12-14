@@ -18,8 +18,9 @@ Binance or CSV candles → validated data → close-time signals
 
 The backtest currently supports one long-or-flat asset with percentage fees.
 Phase 5 adds a NumPy/Pandas vectorized implementation alongside the Python-loop
-reference. Both use completed close signals at the next open. There is no
-event-driven engine, FastAPI backend, or React frontend yet. The
+reference. Phase 6 adds a chronological event-driven coordinator. These use
+completed close signals at the next open. There is no FastAPI backend or React
+frontend yet. The
 Python engine is independent of both future application layers.
 
 Phase 1, architecture and environment setup, is complete in the current
@@ -27,7 +28,7 @@ workspace. Phase 2, the market-data engine, now has CSV, Binance Spot, and
 Yahoo daily providers; Parquet snapshots, request/content descriptions,
 conservative resampling, and exchange-session coverage checks. Its documented
 provider and corporate-action limits remain important. Later phases
-will add event-driven backtesting before the web application.
+will expand strategies, orders, and portfolio accounting before the web application.
 
 Phase 3's financial mathematics layer now includes compounding, median,
 covariance/correlation, rolling and exponentially weighted calculations,
@@ -66,6 +67,16 @@ repeatable synthetic input and local timing comparison. Performance depends on
 machine, data size, and library versions. The model remains single-asset,
 long-only, unleveraged, and candle-level; it does not model intrabar execution,
 slippage, spread, volume, dividends, or corporate-action accounting.
+
+## Phase 6: event-driven foundation
+
+`run_event_backtest(candles, strategy)` consumes a `StrategyHandler` subclass.
+The historical handler emits an open event containing only the open price,
+then a close event containing the completed candle. The coordinator drains an
+event queue: close → signal → pending order → next open fill. A strategy receives
+only one completed candle at a time, so its handler cannot inspect a later bar
+through this interface. The Phase 6 runner is a single-asset, long/flat teaching
+model; the following phases expand strategy, order, and portfolio boundaries.
 
 The first live provider is Binance Spot public market data:
 
