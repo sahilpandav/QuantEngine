@@ -23,6 +23,13 @@ runs independently of any web application.
 
 ## Research workspace
 
+The [dashboard walkthrough](docs/dashboard-walkthrough.md) follows one backtest
+from browser inputs through the Python ledger and back to the charts. It includes
+a hand calculation for the eight fictional DEMO candles and a replay exercise.
+The longer SYNTH sample is also fictional. Use **Market data** to upload a CSV
+or request provider history. **Backtesting** configures the registered strategies,
+execution costs, sizing, risk limits and benchmark. **Run history** reopens results.
+
 Start the local API below. In a second terminal, use Node 24 and npm from the
 repository root to open the React workspace.
 
@@ -40,6 +47,12 @@ Vitest and React Testing Library checks and `npm run build` for type checking
 and the production bundle. The bundle requires its own API reverse proxy when
 served outside Vite.
 
+Run `npm run smoke` in `frontend` with the Python virtual environment on PATH,
+Chrome installed and ports 8000 and 5173 available. The Playwright test starts
+both services, checks the fictional portfolio, exports and replays settings,
+opens history, checks the mobile layout and uploads the sample CSV. It shuts
+down its servers afterward. Set `QE_BROWSER=msedge` to use Edge instead.
+
 ## Local research API
 
 From the repository root, with a Python 3.12+ virtual environment, run
@@ -51,7 +64,7 @@ From the repository root, with a Python 3.12+ virtual environment, run
 
 Open [interactive API docs](http://127.0.0.1:8000/docs). Under `/api/v1`, list
 `/data/datasets` and `/strategies`. POST to `/backtests` with a dataset ID
-from the list. The bundled DEMO series is fictional.
+from the list. The bundled DEMO and SYNTH series are fictional.
 
 ```json
 {
@@ -377,7 +390,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --editable ".[api,dev]"
 .\.venv\Scripts\python.exe scripts\smoke_package.py
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
-.\.venv\Scripts\ruff.exe check quantengine examples scripts tests
+.\.venv\Scripts\ruff.exe check backend quantengine examples scripts tests
 .\.venv\Scripts\python.exe -c "from quantengine import arithmetic_returns, cumulative_returns; print(cumulative_returns(arithmetic_returns([100, 105, 102])))"
 ```
 

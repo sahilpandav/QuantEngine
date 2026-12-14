@@ -154,3 +154,42 @@ class ResearchApiTests(unittest.TestCase):
             )
             release.set()
             self.assertEqual(self.client.get(path + "/report").status_code, 409)
+
+    def test_demo_report_matches_offline_example_and_rejects_invalid_slices(self):
+        path, run = self.finish(
+            self.post(
+                strategy="moving_average_crossover",
+                parameters={"short_window": 2, "long_window": 3},
+                execution={"commission_rate": 0.001},
+                risk={
+                    "sizing": "risk",
+                    "risk_per_trade": 0.01,
+                    "stop_loss": 0.1,
+                    "max_position_fraction": 0.25,
+                    "max_drawdown": 0.15,
+                },
+                benchmark="buy_and_hold",
+            )
+        )
+        self.assertEqual(run["status"], "completed")
+        result = self.client.get(path + "/report").json()["result"]
+        self.assertAlmostEqual(result["metrics"]["final_equity"], 949.9000999000999)
+        self.assertEqual(result["metrics"]["trades"]["total_trades"], 1)
+        self.assertEqual(len(result["fills"]), 2)
+        self.assertAlmostEqual(result["sales"][0]["realized_pnl"], -50.0999000999)
+        self.assertEqual(
+            self.post(start="2025-01-04", end="2025-01-03").status_code, 422
+        )
+        clipped, _ = self.finish(self.post(start="2025-01-01", end="2025-01-03"))
+        self.assertEqual(len(self.client.get(clipped + "/equity").json()), 3)
+
+    def test_synthetic_sample_is_labeled_and_reproducible(self):
+        sources = self.client.get(API + "/data/datasets").json()
+        synthetic = next(d for d in sources if d["symbol"] == "SYNTH")
+        self.assertEqual(synthetic["provider"], "fictional")
+        self.assertEqual(synthetic["summary"]["candle_count"], 180)
+        with TestClient(create_app()) as other:
+            self.assertEqual(other.get(API + "/data/datasets").json(), sources)
+        path, run = self.finish(self.post(datasets=[synthetic["id"]]))
+        self.assertEqual(run["completed"], 180)
+        self.assertEqual(len(self.client.get(path + "/drawdowns").json()), 180)

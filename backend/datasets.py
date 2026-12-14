@@ -4,6 +4,7 @@ import csv
 import hashlib
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
+from random import Random
 from tempfile import TemporaryDirectory
 from threading import Lock
 
@@ -18,6 +19,31 @@ from .schemas import Config, Dataset, Download, Interval
 MINUTES = {"1d": 1440, "1h": 60, "15m": 15, "5m": 5, "1m": 1}
 
 
+def synthetic_candles() -> list[Candle]:
+    """Repeatable fictional daily series for chart and execution practice."""
+    rng = Random(42)
+    start = datetime(2025, 1, 1, tzinfo=UTC)
+    price = 10000
+    bars = []
+    for day in range(180):
+        change = rng.randint(-280, 280)
+        close = price + change
+        high = max(price, close) + rng.randint(10, 140)
+        low = min(price, close) - rng.randint(10, 140)
+        bars.append(
+            Candle(
+                start + timedelta(days=day),
+                price / 100,
+                high / 100,
+                low / 100,
+                close / 100,
+                rng.randint(1000, 9000),
+            )
+        )
+        price = close
+    return bars
+
+
 class Catalog:
     def __init__(self, max_bars: int, capacity: int):
         self.max_bars = max_bars
@@ -26,6 +52,9 @@ class Catalog:
         self.items: dict[str, tuple[Dataset, list[Candle]]] = {}
         path = Path(__file__).resolve().parents[1] / "examples" / "sample_prices.csv"
         self.add("DEMO", "fictional", "1d", "unknown", load_ohlcv_csv(path))
+
+        if max_bars >= 180 and capacity > 1:
+            self.add("SYNTH", "fictional", "1d", "unknown", synthetic_candles())
 
     def add(
         self,
