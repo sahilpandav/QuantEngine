@@ -14,7 +14,14 @@ from quantengine.regression import LinearRegressionResult, linear_regression
 from quantengine.data import Candle, IntervalGap, find_interval_gaps, load_ohlcv_csv
 from quantengine.binance import fetch_binance_history, fetch_binance_klines
 from quantengine.cache import cached_binance_history
-from quantengine.indicators import breakout_signal, moving_average_signal, simple_moving_average
+from quantengine.indicators import (BollingerBands, DonchianChannels, MACD,
+                                    average_true_range, bollinger_bands,
+                                    breakout_signal, donchian_channels,
+                                    exponential_moving_average,
+                                    moving_average_convergence_divergence,
+                                    moving_average_signal, rate_of_change,
+                                    relative_strength_index, rolling_volatility,
+                                    rolling_z_score, simple_moving_average)
 from quantengine.backtest import (BacktestResult, PortfolioSnapshot, Trade,
                                  TradeSummary, backtest_long_flat, summarize_trades)
 from quantengine.performance import drawdown_series, maximum_drawdown
@@ -61,6 +68,18 @@ __all__ = [
     "fetch_binance_history",
     "cached_binance_history",
     "simple_moving_average",
+    "exponential_moving_average",
+    "relative_strength_index",
+    "average_true_range",
+    "bollinger_bands",
+    "moving_average_convergence_divergence",
+    "rolling_volatility",
+    "rolling_z_score",
+    "rate_of_change",
+    "donchian_channels",
+    "BollingerBands",
+    "MACD",
+    "DonchianChannels",
     "moving_average_signal",
     "breakout_signal",
     "Trade",

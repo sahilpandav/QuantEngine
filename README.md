@@ -32,7 +32,8 @@ Phase 3's financial mathematics layer now includes compounding, median,
 covariance/correlation, rolling and exponentially weighted calculations,
 explicit-frequency annualization and historical volatility, discrete expected
 value, a normal probability model, and simple linear regression. These are
-independent Python functions; Phase 4's indicator engine is next.
+independent Python functions. Phase 4 adds the initial indicator set with
+explicit warm-up and timing conventions.
 
 The first live provider is Binance Spot public market data:
 
@@ -281,6 +282,35 @@ by Git. Rolling functions use only current and past values, and return `None`
 during warm-up. A whole-series Z-score should not be used to generate
 historical signals because it would include future observations. Normal-model
 probabilities do not imply that market returns are normally distributed.
+
+## Phase 4: indicator engine
+
+The engine provides SMA, SMA-seeded EMA, Wilder RSI, Wilder ATR, Bollinger
+Bands, MACD, rolling volatility, rolling Z-score, rate of change, and Donchian
+Channels. All outputs align with the input series. Initial values without the
+required history are `None`; a constant rolling window has an undefined
+Z-score and also returns `None`.
+
+```python
+from quantengine import (bollinger_bands, exponential_moving_average,
+                         relative_strength_index)
+
+prices = [10, 11, 12, 11, 13]
+exponential_moving_average(prices, 3)  # [None, None, 11.0, 11.0, 12.0]
+relative_strength_index(prices, 2)     # [None, None, 100.0, 50.0, ...]
+bands = bollinger_bands(prices, 3)
+print(bands.middle, bands.upper, bands.lower)
+```
+
+The indicators use completed input bars. A value using the current close may
+inform a trade only after that close is known; the existing backtest executes
+close signals at the next candle's open. ATR and Donchian Channels require
+`Candle` values. Donchian Channels include the current bar, while the separate
+`breakout_signal` compares the close against *prior* bars. Rolling volatility
+uses simple returns, sample standard deviation, and a caller-supplied
+`periods_per_year`. Bands use population price standard deviation. Indicator
+values describe observed prices; they do not establish predictive power or
+model fills, spreads, or transaction costs.
 
 ## CSV market data
 
