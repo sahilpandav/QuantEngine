@@ -16,28 +16,25 @@ Binance or CSV candles → validated data → close-time signals
     → next-candle-open simulation → equity and trade analysis → CLI/CSV report
 ```
 
-The backtest currently supports one long-or-flat asset with percentage fees.
-Phase 5 adds a NumPy/Pandas vectorized implementation alongside the Python-loop
-reference. Phase 6 adds a chronological event-driven coordinator. These use
-completed close signals at the next open. There is no FastAPI backend or React
-frontend yet. The
-Python engine is independent of both future application layers.
+The loop, NumPy/Pandas and event runners model a single long/flat asset.
+The portfolio runner combines multiple assets with shared cash, configurable
+risk limits, execution costs and performance reporting. The Python package
+runs independently of any web application.
 
-Phase 1, architecture and environment setup, is complete in the current
-workspace. Phase 2, the market-data engine, now has CSV, Binance Spot, and
-Yahoo daily providers; Parquet snapshots, request/content descriptions,
-conservative resampling, and exchange-session coverage checks. Its documented
-provider and corporate-action limits remain important. Later phases
-will expand strategies, orders, and portfolio accounting before the web application.
+## Portfolio risk and performance reports
 
-Phase 3's financial mathematics layer now includes compounding, median,
-covariance/correlation, rolling and exponentially weighted calculations,
-explicit-frequency annualization and historical volatility, discrete expected
-value, a normal probability model, and simple linear regression. These are
-independent Python functions. Phase 4 adds the initial indicator set with
-explicit warm-up and timing conventions.
+Run the offline example from the repository root after installing the package.
 
-## Phase 5: vectorized backtest
+```powershell
+.\.venv\Scripts\python.exe examples\portfolio_report.py
+```
+
+The [worked example](examples/portfolio_report.py) loads fictional daily candles,
+sizes a moving-average entry by its stop distance, compares it with buying and
+holding the same asset, and prints a JSON report. See the [research guide](docs/portfolio-research.md)
+for the sizing rules, execution assumptions, metric definitions and hand calculations.
+
+## Vectorized backtest
 
 `backtest_long_flat_vectorized(candles, signals, fee_rate=0.001)` returns
 input-aligned arrays of close positions, trade turnover, gross and net returns,
@@ -68,17 +65,16 @@ machine, data size, and library versions. The model remains single-asset,
 long-only, unleveraged, and candle-level; it does not model intrabar execution,
 slippage, spread, volume, dividends, or corporate-action accounting.
 
-## Phase 6: event-driven foundation
+## Event-driven foundation
 
 `run_event_backtest(candles, strategy)` consumes a `StrategyHandler` subclass.
 The historical handler emits an open event containing only the open price,
 then a close event containing the completed candle. The coordinator drains an
 event queue: close → signal → pending order → next open fill. A strategy receives
 only one completed candle at a time, so its handler cannot inspect a later bar
-through this interface. The Phase 6 runner is a single-asset, long/flat teaching
-model; the following phases expand strategy, order, and portfolio boundaries.
+through this interface. The single-asset runner provides a reference for the portfolio simulator.
 
-## Phase 7: strategy registry
+## Strategy registry
 
 `list_strategies()` returns names, descriptions, required indicators, and typed
 parameter definitions with defaults and bounds. `create_strategy(name, **params)`
@@ -89,7 +85,7 @@ and prior stored candles. A Python user can subclass `RegisteredStrategy` and
 register a trusted class. The registry is a discovery interface; it does not
 run submitted source code.
 
-## Phase 8: orders and simulated execution
+## Orders and simulated execution
 
 `OrderManager` tracks created, submitted, accepted, partially filled, filled,
 cancelled, rejected, and expired states. `ExecutionSimulator` supports market,
@@ -105,7 +101,7 @@ fraction of reported candle volume, which is only a simulation cap: OHLCV does
 not reveal the intrabar sequence, available order-book liquidity, or queue
 position. Conflicting conditional orders need an explicit policy before use.
 
-## Phase 9: multi-asset portfolio
+## Multi-asset portfolio
 
 `Portfolio` records shared cash, each asset's units, average entry price,
 fee-inclusive cost basis, realized P&L, total fees, and closed-position records.
@@ -121,8 +117,8 @@ uses the prior completed bar's volume for an open-time participation estimate.
 New buys use a fraction of cash based on the signal close; a price gap or a
 competing order may cause rejection. Sells are processed before buys, then by
 symbol. Remaining orders expire at the end of the bounded run. Conditional
-orders from Phase 8 are available through the order API; this portfolio runner
-currently submits market orders only.
+orders are available through the order API. The portfolio runner uses market
+orders, including exits triggered by completed closes.
 
 The first live provider is Binance Spot public market data:
 
@@ -160,7 +156,7 @@ not fill missing market intervals. A local CSV cannot establish whether its
 last candle was unfinished when the file was created. The backtester consumes
 `Candle` records and does not need to know which provider supplied them.
 
-## Phase 2: Yahoo, Parquet, resampling, and session checks
+## Yahoo, Parquet, resampling, and session checks
 
 Install with `python -m pip install -e .`. `yfinance` supplies public Yahoo
 history, `pyarrow` handles Parquet storage, and `exchange-calendars` supplies
@@ -318,8 +314,8 @@ python -m venv .venv
 
 The editable install makes `quantengine` importable from outside the project
 directory while reflecting local source edits. `pyproject.toml` declares
-Setuptools as a build dependency and the Phase 2 market-data libraries as
-runtime dependencies. The Phase 3 math modules use the Python standard library.
+Setuptools as a build dependency and the market-data libraries as
+runtime dependencies. The math modules use the Python standard library.
 The smoke script verifies the installed package metadata and
 a hand-calculated 5% return. It does not replace the financial correctness
 tests or prove that the full planned platform is complete.
@@ -348,7 +344,7 @@ and is the default; `ddof=0` uses the population denominator `n`. Sample
 variance requires at least two observations. None of these functions annualize
 results or infer an asset's trading calendar.
 
-## Phase 3: financial mathematics
+## Financial mathematics
 
 The math functions operate on finite numerical observations. Return inputs are
 decimal fractions, so `0.02` means 2%. Paired lists must be aligned by the
@@ -372,7 +368,7 @@ during warm-up. A whole-series Z-score should not be used to generate
 historical signals because it would include future observations. Normal-model
 probabilities do not imply that market returns are normally distributed.
 
-## Phase 4: indicator engine
+## Indicator engine
 
 The engine provides SMA, SMA-seeded EMA, Wilder RSI, Wilder ATR, Bollinger
 Bands, MACD, rolling volatility, rolling Z-score, rate of change, and Donchian
