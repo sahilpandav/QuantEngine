@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from quantengine.orders import ExecutionFill
+from quantengine.orders import ExecutionFill, same_quantity
 
 
 @dataclass
@@ -58,10 +58,7 @@ class Portfolio:
         self.cash = float(self.initial_cash)
 
     def apply_fill(self, fill: ExecutionFill) -> None:
-        if (not fill.symbol or not math.isfinite(fill.quantity) or fill.quantity <= 0
-                or not math.isfinite(fill.price) or fill.price <= 0
-                or not math.isfinite(fill.fee) or fill.fee < 0):
-            raise ValueError("fill must have valid symbol, quantity, price, and fee")
+        fill.validate()
         notional = fill.quantity * fill.price
         if fill.side == "buy":
             spent = notional + fill.fee
@@ -78,11 +75,16 @@ class Portfolio:
             self.cash = max(0.0, self.cash - spent)
         elif fill.side == "sell":
             position = self.positions.get(fill.symbol)
-            if position is None or fill.quantity > position.quantity + 1e-10:
+            if position is None:
+                raise ValueError("insufficient units for fill")
+            closing = same_quantity(fill.quantity, position.quantity)
+            if fill.quantity > position.quantity and not closing:
                 raise ValueError("insufficient units for fill")
             if fill.fee > notional:
                 raise ValueError("sale fee exceeds proceeds")
-            allocated_basis = position.cost_basis * fill.quantity / position.quantity
+            allocated_basis = position.cost_basis
+            if not closing:
+                allocated_basis *= fill.quantity / position.quantity
             proceeds = notional - fill.fee
             pnl = proceeds - allocated_basis
             self.cash += proceeds
@@ -91,10 +93,11 @@ class Portfolio:
                 fill.symbol, fill.timestamp, fill.quantity,
                 position.average_entry_price, fill.price, pnl,
             ))
-            position.quantity -= fill.quantity
-            position.cost_basis -= allocated_basis
-            if position.quantity <= 1e-12:
+            if closing:
                 del self.positions[fill.symbol]
+            else:
+                position.quantity -= fill.quantity
+                position.cost_basis -= allocated_basis
         else:
             raise ValueError("fill side must be buy or sell")
         self.total_fees += fill.fee

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from statistics import fmean
 
+from quantengine.orders import same_quantity
 from quantengine.portfolio_backtest import PortfolioBacktestResult
 
 
@@ -55,9 +56,10 @@ def trade_metrics(run: PortfolioBacktestResult) -> TradeMetrics:
             quantities[symbol] += fill.quantity
             flows[symbol].append(-notional - fill.fee)
         else:
+            closing = same_quantity(quantities[symbol], fill.quantity)
             quantities[symbol] -= fill.quantity
             flows[symbol].append(notional - fill.fee)
-            if quantities[symbol] <= 1e-12:
+            if closing:
                 pnl = math.fsum(flows.pop(symbol))
                 quantities[symbol] = 0.0
                 if abs(pnl) < 1e-10:

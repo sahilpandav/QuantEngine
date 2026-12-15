@@ -13,6 +13,15 @@ OrderStatus = Literal["created", "submitted", "accepted", "partially_filled",
                       "filled", "cancelled", "rejected", "expired"]
 
 
+def _finite_number(value: float) -> bool:
+    return not isinstance(value, bool) and math.isfinite(value)
+
+
+def same_quantity(left: float, right: float) -> bool:
+    """Allow float roundoff such as 0.1 + 0.2 vs 0.3 without a minimum lot size."""
+    return math.isclose(left, right, rel_tol=1e-15)
+
+
 @dataclass
 class Order:
     id: int
@@ -31,6 +40,12 @@ class Order:
     @property
     def remaining(self) -> float:
         return max(0.0, self.quantity - self.filled_quantity)
+
+    def matches_remaining(self, units: float) -> bool:
+        """Bound cumulative roundoff in units of the original order's precision."""
+        # Each partial fill adds one history entry and one rounded addition.
+        tolerance = len(self.history) * math.ulp(self.quantity)
+        return units > 0 and math.isclose(units, self.remaining, rel_tol=0, abs_tol=tolerance)
 
 
 @dataclass(frozen=True)
@@ -76,6 +91,16 @@ class ExecutionFill:
     price: float
     fee: float
 
+    def validate(self) -> None:
+        """Check the same fill economics before updating orders or holdings."""
+        if not self.symbol or not self.symbol.strip() or self.side not in ("buy", "sell"):
+            raise ValueError("invalid fill symbol or side")
+        for value in (self.quantity, self.base_price, self.price):
+            if not _finite_number(value) or value <= 0:
+                raise ValueError("fill quantity and prices must be finite and positive")
+        if not _finite_number(self.fee) or self.fee < 0:
+            raise ValueError("fill fee must be finite and nonnegative")
+
 
 class OrderManager:
     """Own orders and enforce their lifecycle transitions."""
@@ -93,7 +118,7 @@ class OrderManager:
             raise ValueError("side must be buy or sell")
         if kind not in ("market", "limit", "stop", "stop_loss", "take_profit"):
             raise ValueError("unsupported order kind")
-        if not math.isfinite(quantity) or quantity <= 0:
+        if not _finite_number(quantity) or quantity <= 0:
             raise ValueError("quantity must be finite and positive")
         if kind in ("stop_loss", "take_profit") and side != "sell":
             raise ValueError("protective orders must sell a long position")
@@ -148,10 +173,15 @@ class OrderManager:
         order = self.orders[fill.order_id]
         if order.status not in ("accepted", "partially_filled"):
             raise ValueError("order is not active")
-        if fill.quantity <= 0 or fill.quantity > order.remaining + 1e-12:
+        fill.validate()
+        if (fill.symbol, fill.side) != (order.symbol, order.side):
+            raise ValueError("fill symbol and side must match the order")
+        filled = order.filled_quantity + fill.quantity
+        complete = order.matches_remaining(fill.quantity)
+        if fill.quantity > order.remaining and not complete:
             raise ValueError("fill quantity exceeds remaining order")
-        order.filled_quantity = min(order.quantity, order.filled_quantity + fill.quantity)
-        self._transition(order, "filled" if order.remaining <= 1e-12 else "partially_filled")
+        order.filled_quantity = order.quantity if complete else filled
+        self._transition(order, "filled" if complete else "partially_filled")
 
     @staticmethod
     def _transition(order: Order, status: OrderStatus) -> None:
@@ -193,9 +223,16 @@ class ExecutionSimulator:
         quantity = min(order.remaining, volume * self.config.max_participation)
         if quantity <= 0:
             return None
+        # The order sums fills while the ledger subtracts them. Reconcile the
+        # final sale before pricing so the last few rounding bits cannot leave
+        # a phantom position or cause an insufficient-units rejection.
+        if (order.side == "sell" and order.status == "partially_filled"
+                and order.matches_remaining(quantity) and order.matches_remaining(held_units)):
+            quantity = held_units
+        participation = min(quantity / volume, self.config.max_participation)
         adverse = self.config.slippage_rate + self.config.spread_rate / 2
-        adverse += self.config.impact_rate * math.sqrt(quantity / volume)
-        price = (self.config.buy_price(base, quantity / volume)
+        adverse += self.config.impact_rate * math.sqrt(participation)
+        price = (self.config.buy_price(base, participation)
                  if order.side == "buy" else
                  base * (1 - adverse) - self.config.fixed_slippage)
         if order.kind in ("limit", "take_profit") and (
@@ -210,7 +247,8 @@ class ExecutionSimulator:
         if order.side == "buy" and quantity * price + fee > cash + 1e-10:
             manager.reject(order_id, "insufficient cash")
             return None
-        if order.side == "sell" and quantity > held_units + 1e-10:
+        if (order.side == "sell" and quantity > held_units
+                and not same_quantity(quantity, held_units)):
             manager.reject(order_id, "insufficient units")
             return None
         if order.side == "sell" and fee > quantity * price:
