@@ -17,7 +17,7 @@ import { Results } from './Results'
 import { Settings } from './Settings'
 import { label, Loading, Panel, Problem } from './ui'
 
-export type Selection = { run?: Run; asset?: Dataset; strategy?: Strategy }
+export type Selection = { draft?: Config; run?: Run; asset?: Dataset; strategy?: Strategy }
 type Props = { data: Dataset[]; strategies: Strategy[]; selection: Selection; market: () => void }
 const savedKey = 'quantengine-config-v1'
 
@@ -84,6 +84,7 @@ export function Workspace({ data, strategies, selection, market }: Props) {
   }
   useEffect(() => {
     const { run, asset, strategy } = selection
+    if (selection.draft) return replace(selection.draft)
     if (run) {
       replace(run.config, run.id)
       return

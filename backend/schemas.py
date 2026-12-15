@@ -16,6 +16,7 @@ from pydantic import (
 from quantengine.analytics import PerformanceReport
 from quantengine.data import Candle
 from quantengine.dataset import DatasetSummary
+from quantengine.optimization import Search, Objective, Rankings
 from quantengine.orders import ExecutionConfig, ExecutionFill, Order
 from quantengine.portfolio import PortfolioSnapshot, ClosedPosition
 from quantengine.risk import RiskConfig, RiskDecision
@@ -101,7 +102,34 @@ class Config(Input):
         return self
 
 
+class SearchInput(Input):
+    ranges: dict[
+        str, Annotated[list[StrictInt | StrictFloat], Field(max_length=128)]
+    ] = Field(max_length=16)
+    method: Literal["grid", "random"] = "grid"
+    objective: Objective = "sharpe"
+    max_trials: StrictInt = 32
+    workers: StrictInt = 1
+    seed: StrictInt = 42
+    min_trades: StrictInt = 0
+    max_drawdown: StrictFloat = 1
+
+    def engine(self) -> Search:
+        return Search(**self.model_dump())
+
+
+class Study(Input):
+    config: Config
+    search: SearchInput
+
+    @model_validator(mode="after")
+    def check_search(self) -> Self:
+        self.search.engine().candidates(self.config.strategy, self.config.parameters)
+        return self
+
+
 class Run(BaseModel):
+    search: SearchInput | None = None
     id: str
     created: datetime
     config: Config
@@ -126,6 +154,11 @@ class Result(BaseModel):
     orders: list[Order]
     decisions: list[RiskDecision]
     benchmark_equity: list[float] | None
+
+
+class StudyReport(BaseModel):
+    run: Run
+    result: Rankings
 
 
 class Report(BaseModel):

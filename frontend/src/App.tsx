@@ -1,3 +1,5 @@
+import { Research } from './Research'
+import { ScanSearch } from 'lucide-react'
 import { Market } from './Data'
 import { Workspace, type Selection } from './Workspace'
 import { ChartCandlestick } from 'lucide-react'
@@ -21,6 +23,7 @@ const pages = {
   Backtesting: ChartCandlestick,
   'Market data': Database,
   Strategies: Blocks,
+  Optimization: ScanSearch,
   'Run history': History,
 }
 type Page = keyof typeof pages
@@ -229,7 +232,17 @@ export function App() {
               />
             </div>
           )}
-          {page === 'Backtesting' ? null : page === 'Market data' ? (
+          {datasets.data.length > 0 && strategies.data.length > 0 && (
+            <div hidden={page !== 'Optimization'}>
+              <Research
+                visible={page === 'Optimization'}
+                data={datasets.data}
+                strategies={strategies.data}
+                replay={(draft) => open({ draft })}
+              />
+            </div>
+          )}
+          {page === 'Backtesting' || page === 'Optimization' ? null : page === 'Market data' ? (
             <>
               <Market data={datasets.data} select={(asset) => open({ asset })} />
               <Panel title="Session datasets">

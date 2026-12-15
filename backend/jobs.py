@@ -16,9 +16,10 @@ from quantengine import strategies
 from quantengine.analytics import analyze_portfolio, benchmark_curve
 from quantengine.benchmarks import buy_and_hold_benchmark
 from quantengine.data import Candle
+from quantengine.optimization import Rankings, Simulation, optimize
 from quantengine.portfolio_backtest import run_portfolio_backtest
 
-from .schemas import Config, Dataset, Report, Result, Run
+from .schemas import Config, Dataset, Report, Result, Run, SearchInput, StudyReport
 
 log = logging.getLogger("uvicorn.error")
 TERMINAL = {"completed", "cancelled", "failed"}
@@ -33,7 +34,7 @@ class Jobs:
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="research")
         self.lock = Lock()
         self.runs: dict[str, Run] = {}
-        self.results: dict[str, Result] = {}
+        self.results: dict[str, Result | Rankings] = {}
         self.stops: dict[str, Event] = {}
 
     def close(self) -> None:
@@ -43,12 +44,17 @@ class Jobs:
         self.pool.shutdown(wait=True)
 
     def submit(
-        self, config: Config, sources: list[Dataset], data: dict[str, list[Candle]]
+        self,
+        config: Config,
+        sources: list[Dataset],
+        data: dict[str, list[Candle]],
+        search: SearchInput | None = None,
     ) -> Run:
         run = Run(
             id=uuid4().hex,
             created=datetime.now(UTC),
             config=config,
+            search=search,
             datasets=sources,
             engine_version=version("quantengine"),
             strategy_version=STRATEGY_VERSION,
@@ -71,16 +77,20 @@ class Jobs:
 
     def history(self) -> list[Run]:
         with self.lock:
-            return [r.model_copy() for r in reversed(self.runs.values())]
+            return [
+                r.model_copy() for r in reversed(self.runs.values()) if r.search is None
+            ]
 
     def _lookup(self, key: str) -> Run:
         if key not in self.runs:
             raise HTTPException(404, "Unknown or expired run")
         return self.runs[key]
 
-    def status(self, key: str, *, cancel: bool = False) -> Run:
+    def status(self, key: str, *, cancel: bool = False, study: bool = False) -> Run:
         with self.lock:
             run = self._lookup(key)
+            if study != (run.search is not None):
+                raise HTTPException(404, "Unknown run type")
             if cancel and run.status not in TERMINAL:
                 self.stops[key].set()
                 run.status = "cancelled"
@@ -91,7 +101,20 @@ class Jobs:
             run = self._lookup(key)
             if key not in self.results:
                 raise HTTPException(409, run.error or f"Run is {run.status}")
-            return Report(run=run.model_copy(), result=self.results[key])
+            result = self.results[key]
+            if not isinstance(result, Result):
+                raise HTTPException(404, "Unknown backtest")
+            return Report(run=run.model_copy(), result=result)
+
+    def study_report(self, key: str) -> StudyReport:
+        with self.lock:
+            run = self._lookup(key)
+            result = self.results.get(key)
+            if not run.search:
+                raise HTTPException(404, "Unknown study")
+            if result is None:
+                raise HTTPException(409, run.error or f"Run is {run.status}")
+            return StudyReport(run=run.model_copy(), result=result)
 
     def _work(self, run: Run, data: dict[str, list[Candle]], stop: Event) -> None:
         deadline = time.monotonic() + self.timeout
@@ -112,6 +135,15 @@ class Jobs:
         try:
             progress(0, len({c.timestamp for bars in data.values() for c in bars}))
             cfg = run.config
+            if run.search:
+                model = Simulation(
+                    **{k: getattr(cfg, k) for k in Simulation.__dataclass_fields__}
+                )
+                result = optimize(
+                    data, model, cfg.parameters, run.search.engine(), progress
+                )
+                check()
+                return
             portfolio = run_portfolio_backtest(
                 data,
                 {
@@ -149,7 +181,7 @@ class Jobs:
             )
             check()
         except CancelledError:
-            pass
+            result = None
         except (ValueError, TimeoutError) as exc:
             error = str(exc)
         except Exception:
@@ -164,8 +196,7 @@ class Jobs:
                     run.status, run.error = "failed", error or "Calculation failed"
                 else:
                     self.results[run.id] = result
-                    run.status, run.total_return = (
-                        "completed",
-                        result.metrics.total_return,
-                    )
+                    run.status = "completed"
+                    if isinstance(result, Result):
+                        run.total_return = result.metrics.total_return
                 log.info("research_finished run_id=%s status=%s", run.id, run.status)

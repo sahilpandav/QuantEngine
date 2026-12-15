@@ -19,7 +19,17 @@ from quantengine.strategies import StrategyMetadata, list_strategies
 
 from .datasets import MINUTES, Catalog
 from .jobs import Jobs
-from .schemas import Config, Dataset, Download, Interval, Report, Run, Symbol
+from .schemas import (
+    Config,
+    Dataset,
+    Download,
+    Interval,
+    Report,
+    Run,
+    Symbol,
+    Study,
+    StudyReport,
+)
 
 log = logging.getLogger("uvicorn.error")
 ORIGINS = ["http://127.0.0.1:5173", "http://localhost:5173"]
@@ -155,6 +165,24 @@ def create_app(limits: Limits | None = None) -> FastAPI:
             if item.name == name:
                 return item
         raise HTTPException(404, "Unknown strategy")
+
+    @routes.post("/optimization", status_code=202)
+    def optimize(study: Study) -> Run:
+        return jobs.submit(
+            study.config, *catalog.select(study.config), search=study.search
+        )
+
+    @routes.get("/optimization/{key}")
+    def study_status(key: str) -> Run:
+        return jobs.status(key, study=True)
+
+    @routes.post("/optimization/{key}/cancel")
+    def cancel_study(key: str) -> Run:
+        return jobs.status(key, study=True, cancel=True)
+
+    @routes.get("/optimization/{key}/report")
+    def study_report(key: str) -> StudyReport:
+        return jobs.study_report(key)
 
     @routes.post("/backtests", status_code=202)
     def start(config: Config) -> Run:

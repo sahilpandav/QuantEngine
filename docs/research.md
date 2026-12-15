@@ -1,0 +1,11 @@
+# Parameter search
+
+Open Optimization after starting the local [workspace](../README.md). Start with fictional SYNTH. Set the training dates under Base simulation and reserve a later period before looking at results. Enter explicit comma-separated candidates. A single value fixes that parameter. Unspecified API ranges retain the base configuration. Rates in lists are fractions, so 0.01 means 1%. The regular commission and risk controls show percentages.
+
+Two short windows [2, 3] and three long windows [5, 8, 10] generate six portfolio runs. Grid requires the entire product to fit. Random draws distinct product indices with a local seed. Keep value order and software versions fixed to replay. The local ceiling is 128 trials and four processes. Use an importable main module and a main guard for Python multiprocessing. Runtime-only strategy registrations require one worker.
+
+Each trial creates fresh strategies and a ledger, retains next-open execution, risk, adjustment and cost assumptions, and computes the [standard metrics](portfolio-research.md). A score maximizes one of Sharpe, Sortino, Calmar, CAGR or total return. Returns and CAGR use fractions. Undefined objectives, insufficient closed round trips or excessive peak-to-trough loss exclude a row. Ties favor smaller drawdown then lexicographic parameters. A 12% return with an 18% drawdown fails a 10% cap. A flat path can have zero return and undefined Sharpe. No eligible trials means no winner.
+
+The heatmap shows the first varying parameter against combinations of the others. Look for broad stable areas. The scatter includes excluded points in gray. Use in backtest restores the submitted configuration and chosen parameters. Export JSON before restarting the server. POST /api/v1/optimization accepts config and search. Poll GET /api/v1/optimization/{id}, append /report for results or POST /cancel. Studies and backtests share queue, timeout and history capacity. Cancellation is cooperative between trials or batches.
+
+Every additional hypothesis gives noise another chance to win. The best historical fit can reflect selection bias or overfitting. Screening and replay over the same dates remain in-sample. No model here predicts future performance.
