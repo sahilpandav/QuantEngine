@@ -35,6 +35,42 @@ const strategies: Strategy[] = [
 const config = initial(data, strategies)
 afterEach(cleanup)
 
+test('RSI entry must be below recovery, even when both are in range', () => {
+  const strategy: Strategy = {
+    name: 'rsi_reversion',
+    description: 'Reversion',
+    required_indicators: ['Wilder RSI'],
+    parameters: [
+      { name: 'window', minimum: 2, maximum: null, kind: 'int', default: 14 },
+      { name: 'lower', minimum: 0, maximum: 100, kind: 'float', default: 30 },
+      { name: 'recovery', minimum: 0, maximum: 100, kind: 'float', default: 50 },
+    ],
+  }
+  const draft = initial(data, [strategy])
+  const read = (lower: number) =>
+    validate({ ...draft, parameters: { ...draft.parameters, lower } }, data, [strategy])
+  expect(read(49).parameters.lower).toBe(49)
+  expect(() => read(50)).toThrow(/recovery/)
+  expect(() => read(51)).toThrow(/recovery/)
+})
+
+test('rejects repeated symbols, mixed timeframes and unaffordable execution rates', () => {
+  const second = { ...data[0], id: 'second' }
+  const pair = { ...config, datasets: ['abc', 'second'] }
+  expect(() => validate(pair, [...data, second], strategies)).toThrow(/distinct/)
+  const hourly = { ...second, symbol: 'OTHER', interval: '1h' }
+  expect(() => validate(pair, [...data, hourly], strategies)).toThrow(/timeframes/)
+  const execution = {
+    ...config.execution,
+    max_participation: 0.25,
+    impact_rate: 1.6,
+    spread_rate: 0.4,
+  }
+  expect(() => validate({ ...config, execution }, data, strategies)).toThrow(/impact/)
+  execution.max_participation = 0.16
+  expect(validate({ ...config, execution }, data, strategies).execution).toEqual(execution)
+})
+
 test('percent fields send decimal rates only once and strategy selection clears parameters', () => {
   const change = vi.fn()
   render(<Settings c={config} change={change} data={data} strategies={strategies} />)

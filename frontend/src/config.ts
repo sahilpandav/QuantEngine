@@ -131,6 +131,8 @@ export function validate(value: unknown, data: Dataset[], strategies: Strategy[]
   }
   if (c.parameters.short_window >= c.parameters.long_window)
     throw Error('Short window must be smaller than long window.')
+  if (c.strategy === 'rsi_reversion' && c.parameters.lower >= c.parameters.recovery)
+    throw Error('Lower RSI level must be below recovery.')
   if (
     c.execution.slippage_rate +
       c.execution.spread_rate / 2 +

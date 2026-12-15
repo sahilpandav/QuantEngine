@@ -271,8 +271,8 @@ export function Results({ report }: { report: Report }) {
       </div>
       {m.stale_observations > 0 && (
         <small>
-          {m.stale_observations} snapshots used stale marks. Check timestamp alignment before
-          interpreting annualized statistics.
+          {m.stale_observations} {m.stale_observations === 1 ? 'snapshot' : 'snapshots'} used stale
+          marks. Check timestamp alignment before interpreting annualized statistics.
         </small>
       )}
       <Portfolio report={report} />

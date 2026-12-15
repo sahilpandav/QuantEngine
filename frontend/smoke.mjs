@@ -19,6 +19,7 @@ const vite = spawn(
 )
 let browser, page
 try {
+  let ready = false
   for (let n = 0; n < 90; n++) {
     if (service.exitCode !== null || vite.exitCode !== null)
       throw Error('Server exited. Check ports and environment.')
@@ -29,10 +30,13 @@ try {
       (await fetch(url)
         .then((r) => r.ok)
         .catch(() => false))
-    )
+    ) {
+      ready = true
       break
+    }
     await wait(500)
   }
+  assert.ok(ready, 'Local API and Vite did not become ready')
   assert.equal(service.exitCode, null)
   assert.equal(vite.exitCode, null)
   browser = await chromium.launch({ channel: process.env.QE_BROWSER || 'chrome', headless: true })
@@ -51,8 +55,9 @@ try {
   async function capture(name) {
     if (process.env.QE_SCREENSHOTS) await page.screenshot({ path: 'dist/' + name + '.png' })
   }
-  await page.goto(url)
-  await page.locator('.chart canvas').first().waitFor()
+  // A cold Vite cache may need to bundle dependencies before React can render.
+  await page.goto(url, { timeout: 60000 })
+  await page.locator('.chart canvas').first().waitFor({ timeout: 30000 })
   await capture('preview')
   await field('Dataset').selectOption({ label: 'DEMO · 1d · Fictional' })
   await field('Short Window').fill('2')
@@ -158,6 +163,65 @@ try {
     'Comparison overflow',
   )
   console.log('HTML, holdings and comparison verified')
+
+  // Reuse the hand-calculated Python ledger, starting from actual CSV uploads.
+  await page.setViewportSize({ width: 1440, height: 970 })
+  await button('Market data').click()
+  for (const [symbol, file, count] of [
+    ['B', 'open_holding.csv', 2],
+    ['A', 'stop_gap.csv', 3],
+  ]) {
+    await field('Symbol').fill(symbol)
+    await field('OHLCV file').setInputFiles('../tests/fixtures/' + file)
+    await button('Add dataset').click()
+    await page.getByText(`Loaded ${count} validated bars for ${symbol}.`).waitFor()
+  }
+  await button('Use dataset').click()
+  await button('Add asset').click()
+  const additional = page.getByRole('combobox', { name: 'Additional asset' })
+  const holding = await additional
+    .locator('option')
+    .filter({ hasText: /^B ·/ })
+    .getAttribute('value')
+  assert.ok(holding)
+  await additional.selectOption(holding)
+  await field('Strategy').selectOption('buy_and_hold')
+  await field('Initial capital').fill('1000')
+  await field('Commission (%)').fill('0')
+  await page.getByText('Position sizing & risk', { exact: true }).click()
+  await field('Size by').selectOption('fixed')
+  await field('Fixed units').fill('2')
+  await field('Stop loss (%)').fill('10')
+  await page.getByText('Execution costs', { exact: true }).click()
+  await field('Fixed fee').fill('1')
+  await field('Slip per unit').fill('0.5')
+  await button('Run backtest').click()
+  await page.locator('.stats').getByText('990.00', { exact: true }).waitFor()
+  await page.getByText(/1 snapshot used stale marks/).waitFor()
+  await field('Filter fills').fill('sell')
+  const [sale] = await Promise.all([page.waitForEvent('download'), button('CSV').click()])
+  const rows = (await readFile(await sale.path(), 'utf8')).trim().split(/\r?\n/)
+  assert.equal(rows.length, 2)
+  const values = JSON.parse('[' + rows[1] + ']')
+  const fill = Object.fromEntries(rows[0].split(',').map((key, i) => [key, values[i]]))
+  assert.equal(fill.timestamp, '2025-01-03T00:00:00Z')
+  assert.equal(fill.symbol, 'A')
+  assert.equal(fill.side, 'sell')
+  assert.deepEqual(
+    [fill.quantity, fill.base_price, fill.price, fill.fee].map(Number),
+    [2, 6, 5.5, 1],
+  )
+  const [full] = await Promise.all([page.waitForEvent('download'), button('Report JSON').click()])
+  const { result } = JSON.parse(await readFile(await full.path(), 'utf8'))
+  assert.equal(result.fills.length, 3)
+  assert.deepEqual(
+    result.equity.map((m) => m.equity),
+    [1000, 996, 990],
+  )
+  assert.deepEqual(result.equity.at(-1).stale_marks, ['B'])
+  assert.deepEqual(result.metrics.trades.asset_pnl, { A: -12, B: 2 })
+  assert.equal(result.metrics.trades.total_transaction_costs, 6)
+  console.log('Two-asset ledger, filtered fills CSV and complete report verified')
   assert.equal(errors.length, 0)
   console.log('Browser smoke passed')
 } catch (error) {

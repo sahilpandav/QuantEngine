@@ -23,6 +23,10 @@ runs independently of any web application.
 
 ## Research workspace
 
+The [offline testing guide](docs/testing.md) traces a two-asset portfolio from
+CSV upload to the downloaded report. It includes a hand-calculated ledger,
+PowerShell commands and a map of the automated checks.
+
 [Measured performance and reproduction commands](docs/benchmarks.md) cover profiling, memory, Python, NumPy, optional Numba, multiprocessing and storage.
 
 [Portfolio analysis and comparison](docs/portfolio-analysis.md) covers independent runs, holdings, concentration, matched return correlations, offline HTML exports, EMA and RSI rules and optional volume impact.
@@ -56,7 +60,8 @@ served outside Vite.
 Run `npm run smoke` in `frontend` with the Python virtual environment on PATH,
 Chrome installed and ports 8000 and 5173 available. The Playwright test starts
 both services, checks the fictional portfolio, exports and replays settings,
-opens history, checks the mobile layout and uploads the sample CSV. It shuts
+opens history, checks the mobile layout, runs optimization and validation,
+and verifies a filtered fills CSV against the full two-asset report. It shuts
 down its servers afterward. Set `QE_BROWSER=msedge` to use Edge instead.
 
 ## Local research API

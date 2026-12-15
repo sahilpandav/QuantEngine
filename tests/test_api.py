@@ -70,6 +70,52 @@ class ResearchApiTests(unittest.TestCase):
         replay, _ = self.finish(self.post(**run["config"]))
         self.assertEqual(self.client.get(replay + "/metrics").json(), result["metrics"])
 
+    def test_uploaded_stop_gap_report_and_replay(self):
+        ids = []
+        for symbol, name in [("A", "stop_gap.csv"), ("B", "open_holding.csv")]:
+            source = Path(__file__).with_name("fixtures") / name
+            response = self.client.post(
+                API + "/data/upload",
+                params={"symbol": symbol, "interval": "1d"},
+                content=source.read_bytes(),
+                headers={"Content-Type": "text/csv"},
+            )
+            self.assertEqual(response.status_code, 201, response.text)
+            ids.append(response.json()["id"])
+        path, run = self.finish(
+            self.post(
+                datasets=ids,
+                initial_cash=1000,
+                benchmark="cash",
+                risk={"sizing": "fixed", "fixed_units": 2, "stop_loss": 0.1},
+                execution={"fixed_commission": 1, "fixed_slippage": 0.5},
+            )
+        )
+        self.assertEqual(run["status"], "completed", run)
+        result = self.client.get(path + "/report").json()["result"]
+        self.assertEqual([m["equity"] for m in result["equity"]], [1000, 996, 990])
+        self.assertEqual(result["equity"][-1]["stale_marks"], ["B"])
+        self.assertEqual(len(result["candles"]["B"]), 2)
+        self.assertEqual(result["benchmark_equity"], [1000] * 3)
+        self.assertEqual(
+            result["decisions"],
+            [
+                {
+                    "symbol": "A",
+                    "timestamp": "2025-01-02T00:00:00Z",
+                    "reason": "stop_loss",
+                }
+            ],
+        )
+        self.assertEqual(result["fills"][-1]["timestamp"], "2025-01-03T00:00:00Z")
+        self.assertEqual(result["metrics"]["trades"]["asset_pnl"], {"A": -12, "B": 2})
+        self.assertEqual(result["diversification"]["observations"]["A"]["B"], 1)
+        self.assertIsNone(result["diversification"]["correlations"]["A"]["B"])
+        replay, status = self.finish(self.post(**run["config"]))
+        self.assertEqual(status["status"], "completed", status)
+        self.assertNotEqual(replay, path)
+        self.assertEqual(self.client.get(replay + "/report").json()["result"], result)
+
     def test_registry_openapi_and_portfolio(self):
         self.assertEqual(self.client.get("/openapi.json").status_code, 200)
         self.assertEqual(len(self.client.get(API + "/strategies").json()), 9)
@@ -92,6 +138,7 @@ class ResearchApiTests(unittest.TestCase):
     def test_validation_and_bounds(self):
         for settings in [
             {"strategy": "invalid"},
+            {"strategy": "rsi_reversion", "parameters": {"lower": 50, "recovery": 50}},
             {"risk": {"sizing": "risk"}},
             {"parameters": {"window": 5}},
             {"initial_cash": True},
