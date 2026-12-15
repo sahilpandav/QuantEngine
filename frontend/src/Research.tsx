@@ -1,3 +1,4 @@
+import { PlanFields, readPlan, ValidationResults, type ValidationReport } from './Validation'
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { active, post, request, type Dataset, type Run, type Strategy } from './api'
@@ -24,6 +25,7 @@ type Props = {
   strategies: Strategy[]
   replay: (draft: Config) => void
   visible: boolean
+  validation?: boolean
 }
 export const number = (value: number | null) =>
   value == null ? '—' : Number(value.toPrecision(4)).toString()
@@ -230,7 +232,7 @@ function Rankings({ report, replay }: { report: Ranking; replay: Props['replay']
   )
 }
 
-export function Research({ data, strategies, replay, visible }: Props) {
+export function Research({ data, strategies, replay, visible, validation }: Props) {
   const [config, set] = useState(() => initial(data, strategies))
   const [ranges, edit] = useState<Record<string, string>>({
     short_window: '3, 5, 8',
@@ -238,7 +240,7 @@ export function Research({ data, strategies, replay, visible }: Props) {
   })
   const [id, select] = useState('')
   const [issue, fail] = useState<Error | null>(null)
-  const route = 'optimization'
+  const route = validation ? 'validation' : 'optimization'
   const path = route + '/' + id
   const submit = useMutation({
     mutationFn: (body: unknown) => post<Run>(route, body),
@@ -257,7 +259,7 @@ export function Research({ data, strategies, replay, visible }: Props) {
   const report = useQuery({
     queryKey: [route, id, 'report'],
     enabled: status.data?.status === 'completed',
-    queryFn: () => request<Ranking>(path + '/report'),
+    queryFn: () => request<Ranking | ValidationReport>(path + '/report'),
     staleTime: Infinity,
   })
   const busy =
@@ -288,7 +290,11 @@ export function Research({ data, strategies, replay, visible }: Props) {
               min_trades: Number(f.get('min_trades')),
               max_drawdown: Number(f.get('max_drawdown')) / 100,
             }
-            const body = { config: validate(config, data, strategies), search }
+            const body = {
+              config: validate(config, data, strategies),
+              search,
+              ...(validation ? { plan: readPlan(f) } : {}),
+            }
             fail(null)
             select('')
             cancel.reset()
@@ -299,19 +305,20 @@ export function Research({ data, strategies, replay, visible }: Props) {
         }}
       >
         <header className="bar">
-          <h2>Parameter search</h2>
+          <h2>{validation ? 'Validation' : 'Parameter search'}</h2>
           {busy && id ? (
             <button type="button" className="secondary" onClick={() => cancel.mutate()}>
               Cancel
             </button>
           ) : (
             <button className="primary" disabled={busy}>
-              Optimize
+              {validation ? 'Validate' : 'Optimize'}
             </button>
           )}
         </header>
         <fieldset disabled={busy}>
           <div className="fields">
+            {validation && <PlanFields />}
             <div className="pair">
               <label>
                 Method
@@ -410,19 +417,27 @@ export function Research({ data, strategies, replay, visible }: Props) {
         {status.data && (
           <div role="status" className="panel bar">
             <span>
-              {label(status.data.status)} · {status.data.completed} / {status.data.total} trials
+              {label(status.data.status)} · {status.data.completed} / {status.data.total}{' '}
+              {validation ? 'steps' : 'trials'}
             </span>
             <progress value={status.data.completed} max={status.data.total || 1} />
           </div>
         )}
         {report.data ? (
-          <Rankings report={report.data} replay={replay} />
+          'folds' in report.data.result ? (
+            <ValidationResults report={report.data as ValidationReport} />
+          ) : (
+            <Rankings report={report.data as Ranking} replay={replay} />
+          )
         ) : (
-          <Panel title="Search the training period">
+          <Panel title={validation ? 'Test on later data' : 'Search the training period'}>
             <div className="fields">
               <p>
-                Choose a strategy and training dates under Base simulation. Grid tests every
-                combination. Random draws without replacement up to the trial limit.
+                {validation
+                  ? 'Select the full period, including testing dates. Only earlier training bars determine each choice.'
+                  : 'Choose a strategy and training dates under Base simulation.'}{' '}
+                Grid tests every combination. Random draws without replacement up to the trial
+                limit.
               </p>
               <small>
                 Scores use simulated fills after costs. Results belong to the last submitted

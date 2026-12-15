@@ -29,6 +29,7 @@ from .schemas import (
     Symbol,
     Study,
     StudyReport,
+    ValidationRequest,
 )
 
 log = logging.getLogger("uvicorn.error")
@@ -165,6 +166,29 @@ def create_app(limits: Limits | None = None) -> FastAPI:
             if item.name == name:
                 return item
         raise HTTPException(404, "Unknown strategy")
+
+    @routes.post("/validation", status_code=202)
+    def validate(study: ValidationRequest) -> Run:
+        sources, data = catalog.select(study.config)
+        trials = study.search.engine().candidates(
+            study.config.strategy, study.config.parameters
+        )
+        study.plan.engine().windows(len(next(iter(data.values()))), len(trials))
+        return jobs.submit(
+            study.config, sources, data, search=study.search, plan=study.plan
+        )
+
+    @routes.get("/validation/{key}")
+    def validation_status(key: str) -> Run:
+        return jobs.status(key, study=True, validation=True)
+
+    @routes.post("/validation/{key}/cancel")
+    def cancel_validation(key: str) -> Run:
+        return jobs.status(key, study=True, validation=True, cancel=True)
+
+    @routes.get("/validation/{key}/report")
+    def validation_report(key: str) -> StudyReport:
+        return jobs.study_report(key, validation=True)
 
     @routes.post("/optimization", status_code=202)
     def optimize(study: Study) -> Run:

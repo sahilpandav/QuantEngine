@@ -131,6 +131,12 @@ try {
   await button('Use in backtest').first().click()
   assert.ok(['3', '5', '8'].includes(await field('Short Window').inputValue()))
   console.log('Optimization and draft replay verified')
+  await button('Validation').click()
+  await button('Validate').click()
+  await page.getByText('Out-of-sample results', { exact: true }).waitFor({ timeout: 30000 })
+  await page.getByText('Cost sensitivity', { exact: true }).waitFor()
+  await capture('validation')
+  console.log('Walk-forward results verified')
   assert.equal(errors.length, 0)
   console.log('Browser smoke passed')
 } catch (error) {

@@ -23,7 +23,7 @@ runs independently of any web application.
 
 ## Research workspace
 
-See the [parameter search guide](docs/research.md) for bounded grid and seeded random searches, scoring, sensitivity plots and replay.
+See the [parameter search guide](docs/research.md) for bounded grid and seeded random searches, scoring, sensitivity plots and replay. The [validation guide](docs/validation.md) covers chronological splits, walk-forward selection, cost stress and block bootstrap diagnostics.
 
 The [dashboard walkthrough](docs/dashboard-walkthrough.md) follows one backtest
 from browser inputs through the Python ledger and back to the charts. It includes

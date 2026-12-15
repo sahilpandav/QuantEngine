@@ -20,6 +20,7 @@ from quantengine.optimization import Search, Objective, Rankings
 from quantengine.orders import ExecutionConfig, ExecutionFill, Order
 from quantengine.portfolio import PortfolioSnapshot, ClosedPosition
 from quantengine.risk import RiskConfig, RiskDecision
+from quantengine.validation import Plan, Validation
 from quantengine.strategies import create_strategy
 
 Symbol = Annotated[str, Field(pattern=r"^[A-Z0-9][A-Z0-9.\-]{0,23}$")]
@@ -128,7 +129,25 @@ class Study(Input):
         return self
 
 
+class PlanInput(Input):
+    mode: Literal["holdout", "rolling", "expanding"] = "rolling"
+    train_bars: StrictInt = 90
+    test_bars: StrictInt = 45
+    samples: StrictInt = 500
+    block: StrictInt = 5
+    fee_bps: StrictFloat = 10
+    slip_bps: StrictFloat = 10
+
+    def engine(self) -> Plan:
+        return Plan(**self.model_dump())
+
+
+class ValidationRequest(Study):
+    plan: PlanInput
+
+
 class Run(BaseModel):
+    plan: PlanInput | None = None
     search: SearchInput | None = None
     id: str
     created: datetime
@@ -158,7 +177,7 @@ class Result(BaseModel):
 
 class StudyReport(BaseModel):
     run: Run
-    result: Rankings
+    result: Rankings | Validation
 
 
 class Report(BaseModel):

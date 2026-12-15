@@ -19,7 +19,17 @@ from quantengine.data import Candle
 from quantengine.optimization import Rankings, Simulation, optimize
 from quantengine.portfolio_backtest import run_portfolio_backtest
 
-from .schemas import Config, Dataset, Report, Result, Run, SearchInput, StudyReport
+from quantengine.validation import Validation, validate
+from .schemas import (
+    PlanInput,
+    Config,
+    Dataset,
+    Report,
+    Result,
+    Run,
+    SearchInput,
+    StudyReport,
+)
 
 log = logging.getLogger("uvicorn.error")
 TERMINAL = {"completed", "cancelled", "failed"}
@@ -34,7 +44,7 @@ class Jobs:
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="research")
         self.lock = Lock()
         self.runs: dict[str, Run] = {}
-        self.results: dict[str, Result | Rankings] = {}
+        self.results: dict[str, Result | Rankings | Validation] = {}
         self.stops: dict[str, Event] = {}
 
     def close(self) -> None:
@@ -49,12 +59,14 @@ class Jobs:
         sources: list[Dataset],
         data: dict[str, list[Candle]],
         search: SearchInput | None = None,
+        plan: PlanInput | None = None,
     ) -> Run:
         run = Run(
             id=uuid4().hex,
             created=datetime.now(UTC),
             config=config,
             search=search,
+            plan=plan,
             datasets=sources,
             engine_version=version("quantengine"),
             strategy_version=STRATEGY_VERSION,
@@ -86,10 +98,19 @@ class Jobs:
             raise HTTPException(404, "Unknown or expired run")
         return self.runs[key]
 
-    def status(self, key: str, *, cancel: bool = False, study: bool = False) -> Run:
+    def status(
+        self,
+        key: str,
+        *,
+        cancel: bool = False,
+        study: bool = False,
+        validation: bool = False,
+    ) -> Run:
         with self.lock:
             run = self._lookup(key)
-            if study != (run.search is not None):
+            if study != (run.search is not None) or validation != (
+                run.plan is not None
+            ):
                 raise HTTPException(404, "Unknown run type")
             if cancel and run.status not in TERMINAL:
                 self.stops[key].set()
@@ -106,11 +127,11 @@ class Jobs:
                 raise HTTPException(404, "Unknown backtest")
             return Report(run=run.model_copy(), result=result)
 
-    def study_report(self, key: str) -> StudyReport:
+    def study_report(self, key: str, *, validation: bool = False) -> StudyReport:
         with self.lock:
             run = self._lookup(key)
             result = self.results.get(key)
-            if not run.search:
+            if not run.search or validation != (run.plan is not None):
                 raise HTTPException(404, "Unknown study")
             if result is None:
                 raise HTTPException(409, run.error or f"Run is {run.status}")
@@ -139,9 +160,13 @@ class Jobs:
                 model = Simulation(
                     **{k: getattr(cfg, k) for k in Simulation.__dataclass_fields__}
                 )
-                result = optimize(
-                    data, model, cfg.parameters, run.search.engine(), progress
-                )
+                search = run.search.engine()
+                if run.plan:
+                    result = validate(
+                        data, model, cfg.parameters, search, run.plan.engine(), progress
+                    )
+                else:
+                    result = optimize(data, model, cfg.parameters, search, progress)
                 check()
                 return
             portfolio = run_portfolio_backtest(
