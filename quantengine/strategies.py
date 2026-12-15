@@ -207,6 +207,67 @@ class VolatilityBreakout(RegisteredStrategy):
         return None
 
 
+class EmaTrend(RegisteredStrategy):
+    metadata = StrategyMetadata(
+        "ema_trend", "Long above the SMA-seeded exponential moving average.",
+        ("EMA",), (ParameterSpec("window", "int", 20, 2),),
+    )
+
+    def reset(self) -> None:
+        super().reset()
+        self.average: float | None = None
+
+    def decide(self) -> int | None:
+        window = int(self.parameters["window"])
+        if len(self.history) < window:
+            return None
+        close = self.history[-1].close
+        if self.average is None:
+            self.average = math.fsum(self.closes()) / window
+        else:
+            self.average += (2 / (window + 1)) * (close - self.average)
+        return int(close > self.average)
+
+
+class RsiReversion(RegisteredStrategy):
+    metadata = StrategyMetadata(
+        "rsi_reversion", "Buy at or below the lower Wilder RSI level and exit at recovery.",
+        ("Wilder RSI",), (ParameterSpec("window", "int", 14, 2),
+                          ParameterSpec("lower", "float", 30, 0, 100),
+                          ParameterSpec("recovery", "float", 50, 0, 100)),
+    )
+
+    def validate_parameters(self) -> None:
+        if self.parameters["lower"] >= self.parameters["recovery"]:
+            raise ValueError("lower must be below recovery")
+
+    def reset(self) -> None:
+        super().reset()
+        self.gain = self.loss = 0.0
+
+    def decide(self) -> int | None:
+        window = int(self.parameters["window"])
+        if len(self.history) <= window:
+            return None
+        if len(self.history) == window + 1:
+            prices = self.closes()
+            moves = [b-a for a, b in zip(prices, prices[1:])]
+            self.gain = math.fsum(max(d, 0) for d in moves) / window
+            self.loss = math.fsum(max(-d, 0) for d in moves) / window
+        else:
+            move = self.history[-1].close - self.history[-2].close
+            self.gain = (self.gain * (window-1) + max(move, 0)) / window
+            self.loss = (self.loss * (window-1) + max(-move, 0)) / window
+        score = 100.0 if self.gain else 50.0
+        if self.loss:
+            score = 100 - 100 / (1 + self.gain / self.loss)
+        if score <= self.parameters["lower"]:
+            return 1
+        if score >= self.parameters["recovery"]:
+            return 0
+        return None
+
+
 _REGISTRY: dict[str, type[RegisteredStrategy]] = {}
 
 
@@ -233,5 +294,6 @@ def create_strategy(name: str, **parameters: int | float) -> RegisteredStrategy:
 
 
 for _strategy in (BuyAndHold, MovingAverageCrossover, TrendFollowing,
-                  MeanReversion, Momentum, PriceBreakout, VolatilityBreakout):
+                  MeanReversion, Momentum, PriceBreakout, VolatilityBreakout,
+                  EmaTrend, RsiReversion):
     register_strategy(_strategy)

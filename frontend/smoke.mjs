@@ -82,6 +82,14 @@ try {
     report.result.metrics.final_equity,
     report.result.metrics.total_return,
   )
+  const [html] = await Promise.all([page.waitForEvent('download'), button('HTML report').click()])
+  const documentText = await readFile(await html.path(), 'utf8')
+  assert.ok(
+    documentText.includes('949.90') &&
+      documentText.includes('<polyline') &&
+      documentText.includes(report.run.strategy_version),
+  )
+  assert.ok(report.result.equity.some((m) => m.units.DEMO > 0))
   const [draft] = await Promise.all([page.waitForEvent('download'), button('Export').click()])
   const config = JSON.parse(await readFile(await draft.path(), 'utf8'))
   assert.deepEqual(config, report.run.config)
@@ -137,6 +145,19 @@ try {
   await page.getByText('Cost sensitivity', { exact: true }).waitFor()
   await capture('validation')
   console.log('Walk-forward results verified')
+  await button('Comparison').click()
+  const choices = page.getByRole('checkbox')
+  await choices.nth(0).check()
+  await choices.nth(1).check()
+  await page.getByRole('img', { name: 'Combined equity' }).waitFor()
+  await page.getByRole('img', { name: 'Combined drawdowns' }).waitFor()
+  await capture('comparison')
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.ok(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'Comparison overflow',
+  )
+  console.log('HTML, holdings and comparison verified')
   assert.equal(errors.length, 0)
   console.log('Browser smoke passed')
 } catch (error) {

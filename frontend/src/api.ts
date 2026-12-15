@@ -105,6 +105,7 @@ export type Mark = {
   exposure: number
   allocations: Record<string, number>
   stale_marks: string[]
+  units: Record<string, number>
 }
 export type Metrics = {
   final_equity: number
@@ -138,6 +139,13 @@ export type Metrics = {
 export type Report = {
   run: Run
   result: {
+    strategy_description: string
+    diversification: {
+      cash_weight: number | null
+      concentration: number | null
+      correlations: Record<string, Record<string, number | null>>
+      observations: Record<string, Record<string, number>>
+    }
     metrics: Metrics
     equity: Mark[]
     candles: Record<string, Candle[]>

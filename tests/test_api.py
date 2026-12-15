@@ -72,7 +72,7 @@ class ResearchApiTests(unittest.TestCase):
 
     def test_registry_openapi_and_portfolio(self):
         self.assertEqual(self.client.get("/openapi.json").status_code, 200)
-        self.assertEqual(len(self.client.get(API + "/strategies").json()), 7)
+        self.assertEqual(len(self.client.get(API + "/strategies").json()), 9)
         second = self.upload().json()["id"]
         path, run = self.finish(
             self.post(

@@ -19,7 +19,7 @@ def signals(name: str, closes: list[float], **parameters: int | float) -> list[i
 class StrategyTests(unittest.TestCase):
     def test_registry_and_metadata(self) -> None:
         metadata = {item.name: item for item in list_strategies()}
-        self.assertEqual(len(metadata), 7)
+        self.assertEqual(len(metadata), 9)
         self.assertEqual(metadata["moving_average_crossover"].required_indicators,
                          ("SMA",))
         parameter = metadata["moving_average_crossover"].parameters[0]

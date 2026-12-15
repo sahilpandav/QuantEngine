@@ -18,6 +18,7 @@ from quantengine.data import Candle
 from quantengine.dataset import DatasetSummary
 from quantengine.optimization import Search, Objective, Rankings
 from quantengine.orders import ExecutionConfig, ExecutionFill, Order
+from quantengine.portfolio_analysis import Diversification
 from quantengine.portfolio import PortfolioSnapshot, ClosedPosition
 from quantengine.risk import RiskConfig, RiskDecision
 from quantengine.validation import Plan, Validation
@@ -165,6 +166,8 @@ class Run(BaseModel):
 
 
 class Result(BaseModel):
+    diversification: Diversification
+    strategy_description: str
     metrics: PerformanceReport
     equity: list[PortfolioSnapshot]
     candles: dict[str, list[Candle]]

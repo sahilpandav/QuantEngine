@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Download } from 'lucide-react'
 import type { Report } from './api'
 import { Chart } from './Plot'
-import { csv, json } from './config'
+import { Portfolio } from './Portfolio'
+import { htmlReport } from './htmlReport'
+import { csv, download, json } from './config'
 import { label, Panel, pct, tone } from './ui'
 
 const number = (v: number | null) =>
@@ -273,11 +275,23 @@ export function Results({ report }: { report: Report }) {
           interpreting annualized statistics.
         </small>
       )}
+      <Portfolio report={report} />
       <Trades report={report} />
       <div className="actions">
         <button className="secondary" onClick={() => json('report-' + run.id, report)}>
           <Download size={15} />
           Report JSON
+        </button>
+        <button
+          className="secondary"
+          onClick={() =>
+            download('research-' + run.id + '.html', htmlReport(report), 'text/html;charset=utf-8')
+          }
+        >
+          HTML report
+        </button>
+        <button className="secondary" onClick={() => csv('metrics', [{ ...m, ...t }])}>
+          Metrics CSV
         </button>
         <button className="secondary" onClick={() => json('config-' + run.id, run.config)}>
           Run config

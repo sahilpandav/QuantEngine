@@ -42,23 +42,27 @@ class ExecutionConfig:
     spread_rate: float = 0.0
     delay_bars: int = 0
     max_participation: float = 1.0
+    impact_rate: float = 0.0
 
-    def buy_price(self, base: float) -> float:
-        """Use the same adverse price in budget checks and execution."""
-        return base * (1 + self.slippage_rate + self.spread_rate / 2) + self.fixed_slippage
+    def buy_price(self, base: float, participation: float | None = None) -> float:
+        """Budget at maximum impact until the executable quantity is known."""
+        fraction = self.max_participation if participation is None else participation
+        impact = self.impact_rate * math.sqrt(fraction)
+        return base * (1 + self.slippage_rate + self.spread_rate / 2 + impact) + self.fixed_slippage
 
     def __post_init__(self) -> None:
         for name in ("commission_rate", "fixed_commission", "slippage_rate",
-                     "fixed_slippage", "spread_rate"):
+                     "fixed_slippage", "spread_rate", "impact_rate"):
             value = getattr(self, name)
             if not math.isfinite(value) or value < 0:
                 raise ValueError(f"{name} must be finite and nonnegative")
-        if self.commission_rate >= 1 or self.slippage_rate + self.spread_rate / 2 >= 1:
+        if not 0 < self.max_participation <= 1:
+            raise ValueError("max_participation must be in (0, 1]")
+        worst = self.impact_rate * math.sqrt(self.max_participation)
+        if self.commission_rate >= 1 or self.slippage_rate + self.spread_rate / 2 + worst >= 1:
             raise ValueError("percentage costs must leave a positive fill price")
         if type(self.delay_bars) is not int or self.delay_bars < 0:
             raise ValueError("delay_bars must be a nonnegative integer")
-        if not math.isfinite(self.max_participation) or not 0 < self.max_participation <= 1:
-            raise ValueError("max_participation must be in (0, 1]")
 
 
 @dataclass(frozen=True)
@@ -190,7 +194,8 @@ class ExecutionSimulator:
         if quantity <= 0:
             return None
         adverse = self.config.slippage_rate + self.config.spread_rate / 2
-        price = (self.config.buy_price(base)
+        adverse += self.config.impact_rate * math.sqrt(quantity / volume)
+        price = (self.config.buy_price(base, quantity / volume)
                  if order.side == "buy" else
                  base * (1 - adverse) - self.config.fixed_slippage)
         if order.kind in ("limit", "take_profit") and (

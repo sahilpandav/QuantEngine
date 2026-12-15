@@ -281,10 +281,11 @@ export function Settings({ c, data, strategies, change }: Props) {
           {cost('spread_rate', 'Full spread')}
           {cost('delay_bars', 'Extra bars', false)}
           {cost('max_participation', 'Volume cap')}
+          {cost('impact_rate', 'Impact at full volume')}
         </div>
         <small>
           Fractional long-only market orders at the next open plus delay. Participation uses prior
-          volume.
+          volume. Impact scales with the square root of participation.
         </small>
       </details>
       <details>

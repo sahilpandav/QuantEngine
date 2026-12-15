@@ -1,3 +1,5 @@
+import { Comparison } from './Comparison'
+import { Columns2 } from 'lucide-react'
 import { Research } from './Research'
 import { ScanSearch, ListChecks } from 'lucide-react'
 import { Market } from './Data'
@@ -25,6 +27,7 @@ const pages = {
   Strategies: Blocks,
   Optimization: ScanSearch,
   Validation: ListChecks,
+  Comparison: Columns2,
   'Run history': History,
 }
 type Page = keyof typeof pages
@@ -265,6 +268,8 @@ export function App() {
             </>
           ) : page === 'Strategies' ? (
             <Library open={open} strategies={strategies.data} />
+          ) : page === 'Comparison' ? (
+            <Comparison runs={history} />
           ) : page === 'Run history' ? (
             <Panel title="Session runs">
               <HistoryTable open={open} runs={history} />

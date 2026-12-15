@@ -17,6 +17,7 @@ from quantengine.analytics import analyze_portfolio, benchmark_curve
 from quantengine.benchmarks import buy_and_hold_benchmark
 from quantengine.data import Candle
 from quantengine.optimization import Rankings, Simulation, optimize
+from quantengine.portfolio_analysis import diversification
 from quantengine.portfolio_backtest import run_portfolio_backtest
 
 from quantengine.validation import Validation, validate
@@ -195,6 +196,12 @@ class Jobs:
             )
             metrics.to_json()  # Fail the job if an extreme input overflowed a statistic.
             result = Result(
+                diversification=diversification(data, portfolio.snapshots[-1]),
+                strategy_description=next(
+                    item.description
+                    for item in strategies.list_strategies()
+                    if item.name == cfg.strategy
+                ),
                 metrics=metrics,
                 candles=data,
                 equity=portfolio.snapshots,

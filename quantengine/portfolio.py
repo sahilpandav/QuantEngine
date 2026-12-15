@@ -36,6 +36,7 @@ class PortfolioSnapshot:
     exposure: float
     allocations: dict[str, float]
     stale_marks: tuple[str, ...]
+    units: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass
@@ -126,6 +127,7 @@ class Portfolio:
             unrealized, market_value / equity if equity > 0 else 0.0,
             {symbol: value / equity for symbol, value in values.items()}
             if equity > 0 else {}, stale_marks,
+            {s: p.quantity for s, p in self.positions.items()},
         )
         self.history.append(snapshot)
         return snapshot

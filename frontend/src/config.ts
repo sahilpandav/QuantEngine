@@ -24,6 +24,7 @@ export const schema = z.strictObject({
     spread_rate: cost,
     delay_bars: z.int().nonnegative(),
     max_participation: fraction,
+    impact_rate: cost.default(0),
   }),
   risk: z.strictObject({
     sizing: z.enum(['cash', 'fixed', 'risk', 'volatility']),
@@ -91,6 +92,7 @@ export function initial(data: Dataset[], strategies: Strategy[]): Config {
       spread_rate: 0,
       delay_bars: 0,
       max_participation: 1,
+      impact_rate: 0,
     },
     periods_per_year: frequency(dataset),
     annual_risk_free_rate: 0,
@@ -129,8 +131,13 @@ export function validate(value: unknown, data: Dataset[], strategies: Strategy[]
   }
   if (c.parameters.short_window >= c.parameters.long_window)
     throw Error('Short window must be smaller than long window.')
-  if (c.execution.slippage_rate + c.execution.spread_rate / 2 >= 1)
-    throw Error('Reduce slippage or spread.')
+  if (
+    c.execution.slippage_rate +
+      c.execution.spread_rate / 2 +
+      c.execution.impact_rate * Math.sqrt(c.execution.max_participation) >=
+    1
+  )
+    throw Error('Reduce slippage, spread or impact.')
   const r = c.risk
   if (
     (r.sizing === 'fixed') !== (r.fixed_units != null) ||
