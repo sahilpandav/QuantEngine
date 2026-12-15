@@ -183,6 +183,21 @@ def _trial(data: Data, model: Simulation, search: Search, params: Parameters) ->
     return summarize(simulate(data, model, params), params, search)
 
 
+# Initialized only in a spawned child. Each pool belongs to one training slice.
+_worker_inputs: tuple[Data, Simulation, Search] | None = None
+
+
+def _initialize_worker(data: Data, model: Simulation, search: Search) -> None:
+    global _worker_inputs
+    _worker_inputs = (data, model, search)
+
+
+def _worker_trial(params: Parameters) -> Trial:
+    if _worker_inputs is None:
+        raise RuntimeError("Worker was not initialized")
+    return _trial(*_worker_inputs, params)
+
+
 def optimize(
     data: Data,
     model: Simulation,
@@ -207,11 +222,14 @@ def optimize(
     else:
         # Bounded batches keep cancellation from leaving a full grid queued.
         with ProcessPoolExecutor(
-            search.workers, mp_context=get_context("spawn")
+            min(search.workers, total),
+            mp_context=get_context("spawn"),
+            initializer=_initialize_worker,
+            initargs=(data, model, search),
         ) as pool:
             for i in range(0, total, search.workers):
                 futures = [
-                    pool.submit(_trial, data, model, search, p)
+                    pool.submit(_worker_trial, p)
                     for p in candidates[i : i + search.workers]
                 ]
                 for future in futures:

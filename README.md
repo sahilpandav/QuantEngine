@@ -23,6 +23,8 @@ runs independently of any web application.
 
 ## Research workspace
 
+[Measured performance and reproduction commands](docs/benchmarks.md) cover profiling, memory, Python, NumPy, optional Numba, multiprocessing and storage.
+
 [Portfolio analysis and comparison](docs/portfolio-analysis.md) covers independent runs, holdings, concentration, matched return correlations, offline HTML exports, EMA and RSI rules and optional volume impact.
 
 See the [parameter search guide](docs/research.md) for bounded grid and seeded random searches, scoring, sensitivity plots and replay. The [validation guide](docs/validation.md) covers chronological splits, walk-forward selection, cost stress and block bootstrap diagnostics.

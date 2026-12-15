@@ -3,13 +3,13 @@
 import json
 import math
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import timezone
 from statistics import fmean, stdev
 from typing import Literal
 
 from quantengine.annualization import annualized_arithmetic_return, annualized_volatility
 from quantengine.benchmarks import Benchmark
-from quantengine.performance import drawdown_series
+from quantengine.acceleration import drawdown_array
 from quantengine.portfolio_backtest import PortfolioBacktestResult
 from quantengine.regression import linear_regression
 from quantengine.returns import cumulative_returns
@@ -72,13 +72,14 @@ def benchmark_curve(initial_cash: float, report: PerformanceReport) -> list[floa
     return [initial_cash, *(initial_cash * (1 + change) for change in changes)]
 
 
-def _calendar_returns(stamps: list[datetime], equity: list[float], fmt: str) -> dict[str, float]:
+def _calendar_returns(keys: list[str], equity: list[float], width: int) -> dict[str, float]:
     """Compound each observed UTC bucket from the preceding bucket's last mark."""
     result = {}
     prior = equity[0]
     last_key = None
-    for index in range(1, len(stamps)):
-        key = stamps[index].strftime(fmt)
+    for index in range(1, len(keys)):
+        # Reuse the already-normalized UTC ISO keys for year, month and day.
+        key = keys[index][:width]
         if key != last_key:
             prior = equity[index - 1]
             last_key = key
@@ -150,7 +151,7 @@ def analyze_portfolio(
         raise ValueError("snapshot timestamps must increase")
     if equity[0] != run.portfolio.initial_cash or any(x <= 0 for x in equity[:-1]):
         raise ValueError("expected initial cash baseline and positive interval starting equity")
-    dd = drawdown_series(equity)
+    dd = drawdown_array(equity).tolist()
     longest, recovery = _durations(dd)
     maximum = abs(min(dd))
     r = [b / a - 1 for a, b in zip(equity, equity[1:])]
@@ -203,9 +204,9 @@ def analyze_portfolio(
         annual_risk_free_rate=annual_risk_free_rate, confidence=confidence,
         benchmark_name=name, returns=dict(zip(keys[1:], r)),
         cumulative_returns={key: value / equity[0] - 1 for key, value in zip(keys, equity)},
-        daily_returns=_calendar_returns(stamps, equity, "%Y-%m-%d"),
-        monthly_returns=_calendar_returns(stamps, equity, "%Y-%m"),
-        yearly_returns=_calendar_returns(stamps, equity, "%Y"),
+        daily_returns=_calendar_returns(keys, equity, 10),
+        monthly_returns=_calendar_returns(keys, equity, 7),
+        yearly_returns=_calendar_returns(keys, equity, 4),
         total_return=total, annualized_return=annual, cagr=cagr,
         drawdowns=dict(zip(keys, dd)), max_drawdown=maximum,
         average_drawdown=-fmean(dd), longest_drawdown_periods=longest,

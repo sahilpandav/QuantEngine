@@ -4,7 +4,6 @@ import csv
 import hashlib
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
-from random import Random
 from tempfile import TemporaryDirectory
 from threading import Lock
 
@@ -12,36 +11,12 @@ from fastapi import HTTPException
 
 from quantengine.data import Candle, find_interval_gaps, load_ohlcv_csv
 from quantengine.dataset import summarize_candles
+from quantengine.synthetic import synthetic_candles
 from quantengine.providers import BinanceHistoryProvider, YahooDailyProvider
 
 from .schemas import Config, Dataset, Download, Interval
 
 MINUTES = {"1d": 1440, "1h": 60, "15m": 15, "5m": 5, "1m": 1}
-
-
-def synthetic_candles() -> list[Candle]:
-    """Repeatable fictional daily series for chart and execution practice."""
-    rng = Random(42)
-    start = datetime(2025, 1, 1, tzinfo=UTC)
-    price = 10000
-    bars = []
-    for day in range(180):
-        change = rng.randint(-280, 280)
-        close = price + change
-        high = max(price, close) + rng.randint(10, 140)
-        low = min(price, close) - rng.randint(10, 140)
-        bars.append(
-            Candle(
-                start + timedelta(days=day),
-                price / 100,
-                high / 100,
-                low / 100,
-                close / 100,
-                rng.randint(1000, 9000),
-            )
-        )
-        price = close
-    return bars
 
 
 class Catalog:

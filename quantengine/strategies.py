@@ -71,8 +71,9 @@ class RegisteredStrategy(StrategyHandler):
     def decide(self) -> int | None:
         raise NotImplementedError
 
-    def closes(self) -> list[float]:
-        return [item.close for item in self.history]
+    def closes(self, window: int | None = None) -> list[float]:
+        bars = self.history if window is None else self.history[-window:]
+        return [item.close for item in bars]
 
 
 class BuyAndHold(RegisteredStrategy):
@@ -99,8 +100,8 @@ class MovingAverageCrossover(RegisteredStrategy):
         long = int(self.parameters["long_window"])
         if len(self.history) < long:
             return None
-        closes = self.closes()
-        return int(math.fsum(closes[-short:]) / short > math.fsum(closes[-long:]) / long)
+        closes = self.closes(long)
+        return int(math.fsum(closes[-short:]) / short > math.fsum(closes) / long)
 
 
 class TrendFollowing(RegisteredStrategy):
@@ -113,8 +114,8 @@ class TrendFollowing(RegisteredStrategy):
         window = int(self.parameters["window"])
         if len(self.history) < window:
             return None
-        closes = self.closes()
-        return int(closes[-1] > math.fsum(closes[-window:]) / window)
+        closes = self.closes(window)
+        return int(closes[-1] > math.fsum(closes) / window)
 
 
 class MeanReversion(RegisteredStrategy):
@@ -130,7 +131,7 @@ class MeanReversion(RegisteredStrategy):
         window = int(self.parameters["window"])
         if len(self.history) < window:
             return None
-        values = self.closes()[-window:]
+        values = self.closes(window)
         mean = math.fsum(values) / window
         deviation = math.sqrt(math.fsum((value - mean) ** 2 for value in values) / window)
         if deviation == 0:
