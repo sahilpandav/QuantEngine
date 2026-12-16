@@ -8,16 +8,20 @@ import { chromium } from 'playwright-core'
 const url = 'http://127.0.0.1:5173'
 const api = 'http://127.0.0.1:8000/api/v1'
 const external = process.env.QE_EXTERNAL === '1'
-const service = external ? null : spawn('python', ['-m', 'uvicorn', 'backend.main:app', '--log-level', 'warning'], {
-  cwd: '..',
-  windowsHide: true,
-  stdio: 'inherit',
-})
-const vite = external ? null : spawn(
-  process.execPath,
-  ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--strictPort'],
-  { windowsHide: true, stdio: 'inherit' },
-)
+const service = external
+  ? null
+  : spawn('python', ['-m', 'uvicorn', 'backend.main:app', '--log-level', 'warning'], {
+      cwd: '..',
+      windowsHide: true,
+      stdio: 'inherit',
+    })
+const vite = external
+  ? null
+  : spawn(
+      process.execPath,
+      ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--strictPort'],
+      { windowsHide: true, stdio: 'inherit' },
+    )
 let browser, page
 try {
   let ready = false
@@ -38,8 +42,10 @@ try {
     await wait(500)
   }
   assert.ok(ready, 'Local API and Vite did not become ready')
-  assert.equal(service.exitCode, null)
-  assert.equal(vite.exitCode, null)
+  if (!external) {
+    assert.equal(service.exitCode, null)
+    assert.equal(vite.exitCode, null)
+  }
   browser = await chromium.launch({ channel: process.env.QE_BROWSER || 'chrome', headless: true })
   page = await browser.newPage({ viewport: { width: 1440, height: 970 } })
   page.setDefaultTimeout(8500)
