@@ -8,8 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           cache: pip
@@ -28,8 +28,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
@@ -42,15 +42,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm --prefix frontend ci
-      - run: docker compose up --build --wait --wait-timeout 120
-      - run: npm --prefix frontend run smoke
+      - name: Build both local images
+        run: |
+          set -o pipefail
+          docker compose --progress plain build 2>&1 | tee /tmp/build.log || {
+            tail -20 /tmp/build.log | sed 's/^/::error::/'
+            exit 1
+          }
+      - name: Start local services
+        run: |
+          docker compose up --wait --wait-timeout 120 || {
+            docker compose logs --no-color --tail 12 | sed 's/^/::error::/'
+            exit 1
+          }
+      - name: Replay the fictional portfolio through Chrome
+        run: |
+          set -o pipefail
+          npm --prefix frontend run smoke 2>&1 | tee /tmp/browser.log || {
+            tail -18 /tmp/browser.log | sed 's/^/::error::/'
+            exit 1
+          }
         env:
           QE_EXTERNAL: '1'
       - if: failure()
