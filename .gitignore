@@ -13,10 +13,3 @@ node_modules/
 .env.*
 !.env.example
 *.tsbuildinfo
-AGENTS.md
-ARCHITECTURE.md
-CHANGELOG.md
-LEARNING_LOG.md
-PROGRESS.md
-PROJECT_SPEC.md
-ROADMAP.md
