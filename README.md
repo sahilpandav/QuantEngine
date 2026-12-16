@@ -2,19 +2,25 @@
 
 [![Research checks](https://github.com/sahilpandav/QuantEngine/actions/workflows/ci.yml/badge.svg)](https://github.com/sahilpandav/QuantEngine/actions/workflows/ci.yml)
 
-QuantEngine is a local quantitative research platform for tracing a trading rule from historical candles to orders, fills and portfolio returns. Use the Python engine independently or inspect the same accounting in a React dashboard. The goal is to make timing, costs and research assumptions easy to challenge and reproduce.
+QuantEngine lets you test trading strategies on historical or fictional prices. Choose a strategy, set your starting cash and trading costs, then see each simulated trade and how your portfolio value changes. Everything runs locally.
+
+**New here?** [Watch the 15-second demo](docs/demo/tour.gif) or [start with Docker](#docker-quick-start). You can also [use the Python engine on its own](#python-without-the-dashboard).
 
 ![Backtest results on fictional daily data](docs/demo/results.png)
 
-[v1.0.0 release notes](docs/release-notes.md) · [15-second dashboard tour](docs/demo/tour.gif) · [Configuration](docs/demo/preview.png) · [Optimization](docs/demo/optimization.png) · [Validation](docs/demo/validation.png) · [Comparison](docs/demo/comparison.png) · [Mobile](docs/demo/mobile.png)
+[v1.0.0 release notes](docs/release-notes.md) · [Configuration](docs/demo/preview.png) · [Optimization](docs/demo/optimization.png) · [Validation](docs/demo/validation.png) · [Comparison](docs/demo/comparison.png) · [Mobile](docs/demo/mobile.png)
 
-## Research workspace
+## Tech stack
 
-**Try an eight-bar experiment.** Download [the configuration](docs/demo/config.json) using GitHub's raw download. Open Backtesting, import the file and run it with the bundled DEMO dataset. Compare the result with the [JSON report](docs/demo/report.json) or download and open the [standalone HTML report](docs/demo/report.html). IDs and creation times vary.
-
-The 2/3 moving-average crossover starts with $1,000 and ends at **$949.90**. It uses 1% risk per trade, a 10% stop, a 25% position cap, a 15% drawdown limit and 0.1% commission. Other execution costs and extra delay are zero. The benchmark is buy and hold, annualization uses 365 observations and the risk-free rate is zero. [Check the fills by hand](docs/dashboard-walkthrough.md).
-
-For a longer experiment choose fictional SYNTH (180 days, seed 42), run the default optimization, inspect the nine candidates and send a selection to Backtesting. Run Validation and compare two completed runs. [Trace a two-asset gap and stale price](docs/testing.md) using the fictional [A](tests/fixtures/stop_gap.csv) and [B](tests/fixtures/open_holding.csv) fixtures. No provider downloads are bundled.
+| Layer | Technologies | What they do |
+| --- | --- | --- |
+| Research engine | Python 3.12, NumPy, pandas, optional Numba | Calculate indicators, simulate trades and measure portfolio performance |
+| Market data | Binance, yfinance, CSV, PyArrow, exchange-calendars | Load prices, read Parquet files and check market sessions |
+| Backend | FastAPI, Pydantic, Uvicorn | Validate requests, run research jobs and return results |
+| Dashboard | React, TypeScript, Vite, Tailwind CSS | Build the forms and results screens |
+| Charts and data | Lightweight Charts, TanStack Query, Zod | Display prices, track jobs and validate settings |
+| Testing | unittest, Ruff, Vitest, Testing Library, Playwright | Check calculations, code quality and browser workflows |
+| Local setup and CI | Docker Compose, GitHub Actions | Start both services and run automated checks |
 
 ## Docker quick start
 
@@ -28,9 +34,17 @@ docker compose up --build
 
 Open the [dashboard](http://127.0.0.1:5173), [FastAPI interactive docs](http://127.0.0.1:8000/docs) or [health endpoint](http://127.0.0.1:8000/api/v1/health). The first build needs internet access. Both ports bind to loopback. To change limits, copy [.env.example](.env.example) to `.env` before starting Compose. Use `docker compose down` to stop and remove the containers.
 
-The Python image installs the API and engine with [dependency constraints](constraints.txt). The Node image runs `npm ci` and builds the TypeScript frontend. Vite preview serves the bundle locally and proxies requests to `backend:8000` on the Compose network. Compose waits for API health. Only the proxy uses that hostname.
+**Save your results before stopping.** Restarting the API clears your runs and uploaded data. Download the report and settings, and keep your original CSV files.
 
-The API keeps datasets and jobs in one process. Restarting it clears session state. Export reports and settings to your computer before stopping. A volume cannot persist Python objects in memory. The browser saves one draft locally. For uploaded inputs keep the original CSVs for replay.
+## Research workspace
+
+Try your first backtest in three steps.
+
+1. Download the [example settings](docs/demo/config.json) using GitHub's raw download button.
+2. Open **Backtesting**, click **Import**, choose the JSON file and click **Run backtest**.
+3. Check the ending balance. The example starts with **$1,000** and ends at **$949.90**. See the [entry and exit explained by hand](docs/testing.md#from-a-strategy-signal-to-a-dashboard-result) and the [actual report](docs/demo/report.json).
+
+This example uses eight fictional daily candles. It shows how costs and position limits affect a trade. For a longer experiment, choose **SYNTH** and open **Optimization** to compare strategy settings.
 
 ## What you can research
 
@@ -40,10 +54,10 @@ The API keeps datasets and jobs in one process. Restarting it clears session sta
 | Indicators | SMA, EMA, Wilder RSI, ATR, Bollinger bands, MACD, rolling volatility and Z-score, rate of change and Donchian channels |
 | Strategies | Buy and hold, SMA crossover, trend following, mean reversion, momentum, price and volatility breakouts, EMA trend and RSI reversion |
 | Simulation | Single-asset loop, vectorized and event-driven paths. Multi-asset portfolio simulation with shared cash, size limits, stops, drawdown control, fees, spread, slippage, volume participation and optional impact |
-| Analytics | Equity, drawdown, risk-adjusted returns, tail risk, trade P&L, exposure, concentration, correlations and [run comparisons](docs/portfolio-analysis.md) |
-| Research | [Grid and seeded random search](docs/research.md), sensitivity analysis, [chronological holdouts, walk-forward validation, block bootstrap and cost stress](docs/validation.md) |
+| Analytics | Equity, drawdown, risk-adjusted returns, tail risk, trade P&L, exposure, concentration, correlations and [run comparisons](docs/research.md#portfolio-analysis-and-run-comparison) |
+| Research | [Grid and seeded random search](docs/research.md), sensitivity analysis, [chronological holdouts, walk-forward validation, block bootstrap and cost stress](docs/research.md#validation-on-later-bars) |
 
-[Follow one signal through all 17 components and practice interview questions](docs/walkthrough.md).
+[Follow one signal through all 17 components and practice interview questions](docs/engine-guide.md#follow-a-signal-through-quantengine).
 
 ## System architecture
 
@@ -63,7 +77,7 @@ flowchart LR
   UI --> Files[JSON / HTML / CSV]
 ```
 
-React uses TanStack Query for server data, Zod for draft validation, Tailwind CSS and Lightweight Charts for presentation. A worker resolves the configuration against validated snapshots. At each timestamp eligible sells precede buys, then close marks update equity. New decisions wait for a later eligible open. The browser polls by run ID. The engine owns all financial calculations. [Explore the code and APIs](docs/engine-guide.md).
+The dashboard sends your settings to FastAPI. Docker Compose connects the dashboard to the API at `backend:8000`. A worker resolves the configuration against validated snapshots. At each timestamp eligible sells precede buys, then close marks update equity. New decisions wait for a later eligible open. The browser polls by run ID. The engine owns all financial calculations. [Explore the code and APIs](docs/engine-guide.md).
 
 ## Manual installation
 
@@ -86,11 +100,11 @@ source .venv/bin/activate
 **Both** — install and start the API from the repository root.
 
 ```sh
-python -m pip install -c constraints.txt -e ".[api,dev,performance]"
+python -m pip install -r requirements.txt
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-In another terminal at the repository root run `npm --prefix frontend ci` then `npm --prefix frontend run dev`. Open the same dashboard and API links above. The optional performance extra installs Numba. The local Vite dev server proxies to loopback.
+In another terminal at the repository root run `npm --prefix frontend ci` then `npm --prefix frontend run dev`. Open the same dashboard and API links above. The requirements file installs the local project with API, development and Numba support. [pyproject.toml](pyproject.toml) lists the Python packages and [constraints.txt](constraints.txt) pins versions. npm uses [package-lock.json](frontend/package-lock.json). The local Vite dev server proxies to loopback.
 
 ## Python without the dashboard
 

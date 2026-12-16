@@ -1,2 +1,4 @@
-# Runtime dependencies are declared in pyproject.toml. Install with:
-# python -m pip install -e .
+# Local dashboard, development tools and optional acceleration.
+# Package dependencies live in pyproject.toml. constraints.txt pins their versions.
+-c constraints.txt
+-e .[api,dev,performance]
