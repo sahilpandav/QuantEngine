@@ -1,0 +1,43 @@
+{
+  "datasets": [
+    "13e7d353d05d4e098352bb4a64536027e9baeefd723721b5082297c5f4fc1edd"
+  ],
+  "strategy": "moving_average_crossover",
+  "parameters": {
+    "short_window": 2,
+    "long_window": 3
+  },
+  "start": null,
+  "end": null,
+  "initial_cash": 1000,
+  "currency": "USD",
+  "allocation_fraction": null,
+  "periods_per_year": 365,
+  "annual_risk_free_rate": 0,
+  "confidence": 0.95,
+  "benchmark": "buy_and_hold",
+  "execution": {
+    "commission_rate": 0.001,
+    "fixed_commission": 0,
+    "slippage_rate": 0,
+    "fixed_slippage": 0,
+    "spread_rate": 0,
+    "delay_bars": 0,
+    "max_participation": 1,
+    "impact_rate": 0
+  },
+  "risk": {
+    "sizing": "risk",
+    "fixed_units": null,
+    "risk_per_trade": 0.01,
+    "volatility_target": null,
+    "volatility_window": 20,
+    "max_position_fraction": 0.25,
+    "max_exposure": 1,
+    "max_positions": null,
+    "stop_loss": 0.1,
+    "take_profit": null,
+    "max_drawdown": 0.15,
+    "daily_loss_limit": null
+  }
+}

@@ -1,0 +1,143 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>QuantEngine · 00691b545da9432c953d73f7cc88a765</title>
+ <style>body{max-width:920px;margin:3rem auto;padding:0 5%;font:16px/1.55 system-ui;color:#20203a}
+ small,footer{color:#59596c}b{font-size:1.4rem}h2,summary{margin-top:1.8rem;font-weight:600}
+ svg,pre{background:#f3f3fa;border-radius:8px}summary{cursor:pointer}pre{white-space:pre-wrap;padding:1rem;overflow-wrap:anywhere}
+ table,svg{width:100%}td,th{text-align:left;padding:.4rem;border-bottom:1px solid #ddd}footer{margin:2rem 0}</style>
+ <body><small>QuantEngine 1.0.0 · Generated 2026-12-16T09:24:21.834Z · 00691b545da9432c953d73f7cc88a765</small>
+ <h1>Moving Average Crossover · DEMO</h1>
+ <p>Long when the short SMA exceeds the long SMA.</p><p>2025-01-01T00:00:00Z – 2025-01-08T00:00:00Z</p>
+ <b>USD 949.90 · -5.01% return · 9.52% max drawdown</b>
+ <h2>Equity · 949.90 to 1049.85</h2><svg viewBox="0 0 900 180" role="img" aria-label="Equity"><polyline fill="none" stroke="#6352c9" stroke-width="2.5" points="10,88.80759620189905 135.71428571428572,88.80759620189905 261.42857142857144,88.80759620189905 387.14285714285717,88.80759620189905 512.8571428571429,12 638.5714285714286,88.96151924037977 764.2857142857143,165.92303848075954 890,166"/></svg><h2>Drawdown · -9.52% to 0.00%</h2><svg viewBox="0 0 900 180" role="img" aria-label="Drawdown"><polyline fill="none" stroke="#6352c9" stroke-width="2.5" points="10,12 135.71428571428572,12 261.42857142857144,12 387.14285714285717,12 512.8571428571429,12 638.5714285714286,88.96151924037979 764.2857142857143,165.92303848075954 890,166"/></svg>
+ <p>1 closed trades · 2 fills · 0.15 costs</p>
+ <h2>Metrics</h2><p>Rates are fractions. A dash indicates an undefined or unavailable value.</p>
+ <table><tr><th>Start</th><td>2025-01-01T00:00:00+00:00</td></tr><tr><th>End</th><td>2025-01-08T00:00:00+00:00</td></tr><tr><th>Periods Per Year</th><td>365</td></tr><tr><th>Annual Risk Free Rate</th><td>0</td></tr><tr><th>Confidence</th><td>0.95</td></tr><tr><th>Benchmark Name</th><td>DEMO</td></tr><tr><th>Total Return</th><td>-0.05009990009990006</td></tr><tr><th>Annualized Return</th><td>-2.4890777997871454</td></tr><tr><th>Cagr</th><td>-0.9315668626671091</td></tr><tr><th>Max Drawdown</th><td>0.09520411076220381</td></tr><tr><th>Average Drawdown</th><td>0.029742363688267187</td></tr><tr><th>Longest Drawdown Periods</th><td>3</td></tr><tr><th>Recovery Periods</th><td>—</td></tr><tr><th>Annualized Volatility</th><td>0.6487589164754811</td></tr><tr><th>Downside Deviation</th><td>0.49815489442529315</td></tr><tr><th>Historical Var</th><td>0.04995504046358268</td></tr><tr><th>Expected Shortfall</th><td>0.04995504046358268</td></tr><tr><th>Sharpe</th><td>-3.8366760541952667</td></tr><tr><th>Sortino</th><td>-4.99659408678243</td></tr><tr><th>Calmar</th><td>-9.784943687924688</td></tr><tr><th>Benchmark Total Return</th><td>-0.0009990009990008542</td></tr><tr><th>Tracking Error</th><td>9.275020017557669</td></tr><tr><th>Information Ratio</th><td>-4.010653532272459</td></tr><tr><th>Alpha</th><td>-4.065595907705164</td></tr><tr><th>Beta</th><td>0.04541995264282098</td></tr><tr><th>Final Equity</th><td>949.9000999000999</td></tr><tr><th>Net Profit</th><td>-50.09990009990008</td></tr><tr><th>Current Exposure</th><td>0</td></tr><tr><th>Average Exposure</th><td>0.0369033305393901</td></tr><tr><th>Cash Utilization</th><td>0</td></tr><tr><th>Stale Observations</th><td>0</td></tr></table>
+ <p>Long-only next-open orders plus configured delay. Participation uses the previous completed volume. Costs include commissions and adverse price changes. Charts space observations equally.</p>
+ <details><summary>Execution assumptions</summary><pre>{
+  "commission_rate": 0.001,
+  "fixed_commission": 0,
+  "slippage_rate": 0,
+  "fixed_slippage": 0,
+  "spread_rate": 0,
+  "delay_bars": 0,
+  "max_participation": 1,
+  "impact_rate": 0
+}</pre></details><details><summary>Dataset identity and adjustment</summary><pre>[
+  {
+    "id": "13e7d353d05d4e098352bb4a64536027e9baeefd723721b5082297c5f4fc1edd",
+    "symbol": "DEMO",
+    "provider": "fictional",
+    "interval": "1d",
+    "adjustment": "unknown",
+    "summary": {
+      "candle_count": 8,
+      "first_timestamp": "2025-01-01T00:00:00Z",
+      "last_timestamp": "2025-01-08T00:00:00Z",
+      "content_sha256": "4df2209d4b4f4195f4f3464fb47764b38fa0f9e0db9bdc81c6e64da28b920cac"
+    },
+    "gaps": 0,
+    "request": null
+  }
+]</pre></details><details><summary>Full configuration</summary><pre>{
+  "datasets": [
+    "13e7d353d05d4e098352bb4a64536027e9baeefd723721b5082297c5f4fc1edd"
+  ],
+  "start": null,
+  "end": null,
+  "strategy": "moving_average_crossover",
+  "parameters": {
+    "short_window": 2,
+    "long_window": 3
+  },
+  "initial_cash": 1000,
+  "currency": "USD",
+  "allocation_fraction": null,
+  "risk": {
+    "sizing": "risk",
+    "fixed_units": null,
+    "risk_per_trade": 0.01,
+    "volatility_target": null,
+    "volatility_window": 20,
+    "max_position_fraction": 0.25,
+    "max_exposure": 1,
+    "max_positions": null,
+    "stop_loss": 0.1,
+    "take_profit": null,
+    "max_drawdown": 0.15,
+    "daily_loss_limit": null
+  },
+  "execution": {
+    "commission_rate": 0.001,
+    "fixed_commission": 0,
+    "slippage_rate": 0,
+    "fixed_slippage": 0,
+    "spread_rate": 0,
+    "delay_bars": 0,
+    "max_participation": 1,
+    "impact_rate": 0
+  },
+  "periods_per_year": 365,
+  "annual_risk_free_rate": 0,
+  "confidence": 0.95,
+  "benchmark": "buy_and_hold"
+}</pre></details><details><summary>Trade statistics</summary><pre>{
+  "total_trades": 1,
+  "wins": 0,
+  "losses": 1,
+  "breakeven": 0,
+  "win_rate": 0,
+  "loss_rate": 1,
+  "average_win": null,
+  "average_loss": -50.099900099900104,
+  "largest_win": null,
+  "largest_loss": -50.099900099900104,
+  "gross_profit": 0,
+  "gross_loss": -50.099900099900104,
+  "profit_factor": 0,
+  "expectancy": -50.099900099900104,
+  "average_holding_days": 3,
+  "max_consecutive_wins": 0,
+  "max_consecutive_losses": 1,
+  "turnover": 0.1508001834735566,
+  "commissions": 0.14985014985014988,
+  "execution_drag": 0,
+  "total_transaction_costs": 0.14985014985014988,
+  "asset_pnl": {
+    "DEMO": -50.099900099900104
+  }
+}</pre></details><details><summary>Fill history</summary><pre>[
+  {
+    "order_id": 1,
+    "symbol": "DEMO",
+    "timestamp": "2025-01-05T00:00:00Z",
+    "side": "buy",
+    "quantity": 4.9950049950049955,
+    "base_price": 20,
+    "price": 20,
+    "fee": 0.09990009990009992
+  },
+  {
+    "order_id": 2,
+    "symbol": "DEMO",
+    "timestamp": "2025-01-08T00:00:00Z",
+    "side": "sell",
+    "quantity": 4.9950049950049955,
+    "base_price": 10,
+    "price": 10,
+    "fee": 0.04995004995004996
+  }
+]</pre></details><details><summary>Portfolio diagnostics</summary><pre>{
+  "cash_weight": 1,
+  "concentration": null,
+  "correlations": {
+    "DEMO": {
+      "DEMO": 1
+    }
+  },
+  "observations": {
+    "DEMO": {
+      "DEMO": 7
+    }
+  }
+}</pre></details>
+ <footer>Strategy digest 2ad0fe35daccfc4eae0d2c65443c3d6310f10b4271e1f7cf79c35b7537ffb007. Historical simulation with candle-level fills. Fictional samples only illustrate mechanics. Missing marks, unprocessed corporate actions, short samples and repeated trials can distort results. No guarantee of future performance.</footer></body></html>
