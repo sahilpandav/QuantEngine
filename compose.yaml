@@ -1,0 +1,19 @@
+services:
+  backend:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      QE_MAX_BARS: ${QE_MAX_BARS:-5000}
+      QE_MAX_BYTES: ${QE_MAX_BYTES:-1048576}
+      QE_MAX_DATASETS: ${QE_MAX_DATASETS:-20}
+      QE_MAX_RUNS: ${QE_MAX_RUNS:-20}
+      QE_MAX_ACTIVE: ${QE_MAX_ACTIVE:-4}
+      QE_TIMEOUT_SECONDS: ${QE_TIMEOUT_SECONDS:-30}
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:5173"

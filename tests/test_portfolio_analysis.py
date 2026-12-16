@@ -6,7 +6,7 @@ from quantengine.portfolio_analysis import diversification
 from quantengine.portfolio_backtest import run_portfolio_backtest
 from quantengine.risk import RiskConfig
 from quantengine.strategies import create_strategy
-from tests.test_phase7_strategies import candles
+from tests.test_strategies import candles
 
 
 class AnalysisTests(unittest.TestCase):

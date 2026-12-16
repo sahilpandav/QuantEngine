@@ -6,7 +6,7 @@ import numpy as np
 from quantengine.acceleration import drawdown_array
 from quantengine.performance import drawdown_series
 from quantengine.strategies import create_strategy
-from tests.test_phase7_strategies import candles
+from tests.test_strategies import candles
 
 
 class AccelerationTests(unittest.TestCase):

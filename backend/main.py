@@ -1,5 +1,6 @@
 """Run from the checkout with uvicorn backend.main:app --host 127.0.0.1."""
 
+from importlib.metadata import version
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -90,7 +91,7 @@ def create_app(limits: Limits | None = None) -> FastAPI:
         yield
         jobs.close()
 
-    api = FastAPI(title="QuantEngine • Local research", lifespan=lifespan)
+    api = FastAPI(version=version("quantengine"), title="QuantEngine • Local research", lifespan=lifespan)
     api.add_middleware(BodyLimit, limit=limits.max_bytes)
     api.add_middleware(
         CORSMiddleware,

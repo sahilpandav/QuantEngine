@@ -7,12 +7,13 @@ import { chromium } from 'playwright-core'
 
 const url = 'http://127.0.0.1:5173'
 const api = 'http://127.0.0.1:8000/api/v1'
-const service = spawn('python', ['-m', 'uvicorn', 'backend.main:app', '--log-level', 'warning'], {
+const external = process.env.QE_EXTERNAL === '1'
+const service = external ? null : spawn('python', ['-m', 'uvicorn', 'backend.main:app', '--log-level', 'warning'], {
   cwd: '..',
   windowsHide: true,
   stdio: 'inherit',
 })
-const vite = spawn(
+const vite = external ? null : spawn(
   process.execPath,
   ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--strictPort'],
   { windowsHide: true, stdio: 'inherit' },
@@ -21,7 +22,7 @@ let browser, page
 try {
   let ready = false
   for (let n = 0; n < 90; n++) {
-    if (service.exitCode !== null || vite.exitCode !== null)
+    if (!external && (service.exitCode !== null || vite.exitCode !== null))
       throw Error('Server exited. Check ports and environment.')
     if (
       (await fetch(api + '/health')
@@ -73,6 +74,7 @@ try {
   await page.locator('.stats').getByText('949.90', { exact: true }).waitFor()
   await page.locator('.chart canvas').first().waitFor()
   assert.equal(await page.getByText(/Draft changed/).count(), 0)
+  await wait(500)
   await capture('results')
   await button('Candles').click()
   await page.locator('[aria-label="Price chart"] canvas').first().waitFor()
@@ -97,6 +99,11 @@ try {
   assert.ok(report.result.equity.some((m) => m.units.DEMO > 0))
   const [draft] = await Promise.all([page.waitForEvent('download'), button('Export').click()])
   const config = JSON.parse(await readFile(await draft.path(), 'utf8'))
+  if (process.env.QE_SCREENSHOTS) {
+    await draft.saveAs('dist/config.json')
+    await html.saveAs('dist/report.html')
+    await file.saveAs('dist/report.json')
+  }
   assert.deepEqual(config, report.run.config)
   await button('Reset configuration').click()
   await field('Strategy').selectOption('buy_and_hold')
@@ -229,6 +236,6 @@ try {
   throw error
 } finally {
   await browser?.close()
-  vite.kill()
-  service.kill()
+  vite?.kill()
+  service?.kill()
 }
